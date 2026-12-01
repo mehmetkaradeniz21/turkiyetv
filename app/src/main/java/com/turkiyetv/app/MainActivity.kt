@@ -1,6 +1,8 @@
 package com.turkiyetv.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -43,6 +45,7 @@ fun TurkiyeTvApp() {
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     val categories = listOf("Tümü", "Ulusal", "Haber", "Spor", "Çocuk", "Belgesel")
+    val context = androidx.compose.ui.platform.LocalContext.current
     val visibleChannels = starterChannels.filter {
         (selectedCategory == "Tümü" || it.category == selectedCategory) &&
             it.name.contains(search, ignoreCase = true)
@@ -96,7 +99,14 @@ fun TurkiyeTvApp() {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         items(visibleChannels) { channel ->
                             Card(
-                                Modifier.fillMaxWidth().clickable { selectedChannel = channel },
+                                Modifier.fillMaxWidth().clickable {
+                                    if (channel.officialUrl.isNotBlank()) {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(channel.officialUrl))
+                                        context.startActivity(intent)
+                                    } else {
+                                        selectedChannel = channel
+                                    }
+                                },
                                 colors = CardDefaults.cardColors(containerColor = SurfaceDark),
                                 shape = RoundedCornerShape(16.dp)
                             ) {
