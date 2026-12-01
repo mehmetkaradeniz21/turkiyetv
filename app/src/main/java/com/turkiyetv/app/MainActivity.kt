@@ -81,11 +81,14 @@ fun TurkiyeTvApp() {
                     Text(channel.name, color = Color.White, fontSize = 20.sp)
                     Spacer(Modifier.height(8.dp))
                     if (channel.streamUrl.isNotBlank()) {
-                        StreamPlayer(channel.streamUrl)
+                        StreamPlayer(channel.streamUrl, Modifier.fillMaxWidth().weight(1f))
                     } else if (channel.officialUrl.isNotBlank()) {
-                        OfficialWebPlayer(channel.officialUrl)
+                        OfficialWebPlayer(channel.officialUrl, Modifier.fillMaxWidth().weight(1f))
                     } else {
-                        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+                        ) {
                             Text("Bu kanal için henüz resmî yayın adresi eklenmedi.",
                                 Modifier.padding(18.dp), color = Color.LightGray)
                         }
@@ -128,6 +131,7 @@ fun TurkiyeTvApp() {
                         }
                     }
                 }
+                if (selectedChannel == null) {
                 Spacer(Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -147,13 +151,14 @@ fun TurkiyeTvApp() {
                 Spacer(Modifier.height(8.dp))
                 Text("Yalnızca yayın izni bulunan resmî akışlar eklenecektir.", color = Color.Gray, fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun StreamPlayer(url: String) {
+private fun StreamPlayer(url: String, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val player = remember(url) {
         ExoPlayer.Builder(context).build().apply {
@@ -165,14 +170,14 @@ private fun StreamPlayer(url: String) {
     DisposableEffect(player) { onDispose { player.release() } }
     AndroidView(
         factory = { ctx -> PlayerView(ctx).apply { this.player = player } },
-        modifier = Modifier.fillMaxWidth().height(220.dp)
+        modifier = modifier
     )
 }
 
  
 @Suppress("SetJavaScriptEnabled")
 @Composable
-private fun OfficialWebPlayer(url: String) {
+private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
     AndroidView(
         factory = { ctx ->
             WebView(ctx).apply {
@@ -187,6 +192,6 @@ private fun OfficialWebPlayer(url: String) {
         update = { webView ->
             if (webView.url != url) webView.loadUrl(url)
         },
-        modifier = Modifier.fillMaxWidth().height(520.dp)
+        modifier = modifier
     )
 }
