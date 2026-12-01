@@ -242,17 +242,6 @@ fun TurkiyeTvApp() {
         }
     }
 
-    LaunchedEffect(selectedChannel) {
-        val window = activity?.window ?: return@LaunchedEffect
-        if (selectedChannel != null) {
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
-        } else {
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
-        }
-    }
-
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background, surface = SurfaceDark, primary = Accent,
         onBackground = Color.White, onSurface = Color.White
@@ -465,7 +454,48 @@ private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
                         view: WebView, request: android.webkit.WebResourceRequest
                     ): Boolean = false
                 }
-                webChromeClient = WebChromeClient()
+                webChromeClient = object : WebChromeClient() {
+                    private var customView: View? = null
+                    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+
+                    override fun onShowCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {
+                        if (customView != null) {
+                            callback.onCustomViewHidden()
+                            return
+                        }
+                        val activity = ctx as? ComponentActivity
+                        val decor = activity?.window?.decorView as? android.view.ViewGroup
+                        if (decor == null) {
+                            callback.onCustomViewHidden()
+                            return
+                        }
+                        customView = view
+                        customViewCallback = callback
+                        view.setBackgroundColor(android.graphics.Color.BLACK)
+                        decor.addView(view, android.view.ViewGroup.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                        ))
+                        this@apply.visibility = View.GONE
+                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        activity.window.decorView.systemUiVisibility = (
+                            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            )
+                    }
+
+                    override fun onHideCustomView() {
+                        val activity = ctx as? ComponentActivity
+                        val decor = activity?.window?.decorView as? android.view.ViewGroup
+                        customView?.let { decor?.removeView(it) }
+                        customView = null
+                        this@apply.visibility = View.VISIBLE
+                        customViewCallback?.onCustomViewHidden()
+                        customViewCallback = null
+                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    }
+                }
                 loadUrl(url)
             }
         },
