@@ -11,9 +11,6 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -222,7 +219,7 @@ fun TurkiyeTvApp() {
         }
     }
 
-    val categories = listOf("Tümü", "Ulusal", "Haber", "Spor", "Çocuk", "Belgesel")
+    val categories = listOf("Tümü", "Ulusal", "Haber", "Spor", "Belgesel")
     val visibleChannels = starterChannels.filter {
         (selectedCategory == "Tümü" || it.category == selectedCategory) &&
             it.name.contains(search, ignoreCase = true)
@@ -297,12 +294,10 @@ fun TurkiyeTvApp() {
                     Spacer(Modifier.height(4.dp))
                     if (channel.streamUrl.isNotBlank()) {
                         StreamPlayer(channel.streamUrl, Modifier.fillMaxWidth().weight(1f))
-                    } else if (channel.officialUrl.isNotBlank()) {
-                        OfficialWebPlayer(channel.officialUrl, Modifier.fillMaxWidth().weight(1f))
                     } else {
                         Card(modifier = Modifier.fillMaxWidth().weight(1f),
                             colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
-                            Text("Bu kanal için henüz resmî yayın adresi eklenmedi.",
+                            Text("Bu kanal için doğrulanmış yayın adresi bulunmuyor.",
                                 Modifier.padding(18.dp), color = Color.LightGray)
                         }
                     }
@@ -418,109 +413,70 @@ private fun InfoDashboard(
 @Composable
 private fun StreamPlayer(url: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    var playbackError by remember(url) { mutableStateOf<String?>(null) }
+    var isBuffering by remember(url) { mutableStateOf(true) }
     val player = remember(url) {
         ExoPlayer.Builder(context).build().apply {
+            addListener(object : androidx.media3.common.Player.Listener {
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    playbackError = when (error.errorCode) {
+                        androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                        androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_TIMEOUT ->
+                            "Yayın sunucusuna bağlanılamadı. Biraz sonra tekrar deneyin."
+                        androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+                        androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ->
+                            "Yayın biçimi desteklenmiyor veya yayın adresi değiştirilmiş."
+                        else -> "Bu kanal şu anda oynatılamıyor. Yayıncı erişimi kısıtlamış olabilir."
+                    }
+                    isBuffering = false
+                }
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    isBuffering = playbackState == androidx.media3.common.Player.STATE_BUFFERING ||
+                        playbackState == androidx.media3.common.Player.STATE_IDLE
+                    if (playbackState == androidx.media3.common.Player.STATE_READY) playbackError = null
+                }
+            })
             setMediaItem(MediaItem.fromUri(url))
             prepare()
             playWhenReady = true
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
-    AndroidView(factory = { ctx -> PlayerView(ctx).apply { this.player = player } }, modifier = modifier)
-}
-
-@Suppress("SetJavaScriptEnabled")
-@Composable
-private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val hostActivity = remember(context) { context.findComponentActivity() }
-
-    AndroidView(
-        factory = { ctx ->
-            WebView(ctx).apply {
-                setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                setBackgroundColor(android.graphics.Color.BLACK)
-                isFocusable = true
-                isFocusableInTouchMode = true
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.javaScriptCanOpenWindowsAutomatically = false
-                settings.setSupportMultipleWindows(false)
-                settings.loadsImagesAutomatically = true
-                settings.allowContentAccess = true
-                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                // Let the broadcaster's player control playback after the user taps Play.
-                settings.mediaPlaybackRequiresUserGesture = true
-                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
-                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView, request: android.webkit.WebResourceRequest
-                    ): Boolean {
-                        val scheme = request.url.scheme?.lowercase(Locale.ROOT)
-                        return scheme != "https" && scheme != "http"
-                    }
+    Box(modifier = modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        AndroidView(
+            factory = { ctx -> PlayerView(ctx).apply {
+                this.player = player
+                useController = true
+                keepScreenOn = true
+            } },
+            update = { it.player = player },
+            modifier = Modifier.fillMaxSize()
+        )
+        if (isBuffering && playbackError == null) {
+            CircularProgressIndicator(color = Accent)
+        }
+        playbackError?.let { message ->
+            Card(
+                modifier = Modifier.fillMaxWidth(0.88f),
+                colors = CardDefaults.cardColors(containerColor = Color(0xEE151C2C)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Yayın açılamadı", color = Color.White, fontSize = 18.sp)
+                    Text(message, color = Color.LightGray, fontSize = 14.sp)
+                    Button(onClick = {
+                        playbackError = null
+                        isBuffering = true
+                        player.seekTo(0)
+                        player.prepare()
+                        player.play()
+                    }) { Text("Tekrar dene") }
                 }
-
-                webChromeClient = object : WebChromeClient() {
-                    private var fullScreenView: View? = null
-                    private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
-                    private var previousOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-
-                    override fun onShowCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {
-                        val activity = hostActivity
-                        val decor = activity?.window?.decorView as? android.view.ViewGroup
-                        if (activity == null || decor == null || fullScreenView != null) {
-                            callback.onCustomViewHidden()
-                            return
-                        }
-                        previousOrientation = activity.requestedOrientation
-                        fullScreenView = view
-                        fullScreenCallback = callback
-                        view.setBackgroundColor(android.graphics.Color.BLACK)
-                        decor.addView(view, android.view.ViewGroup.LayoutParams(
-                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                            android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                        ))
-                        this@apply.visibility = View.GONE
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        activity.window.decorView.systemUiVisibility = (
-                            View.SYSTEM_UI_FLAG_FULLSCREEN or
-                                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            )
-                    }
-
-                    override fun onHideCustomView() {
-                        val activity = hostActivity
-                        val decor = activity?.window?.decorView as? android.view.ViewGroup
-                        fullScreenView?.let { decor?.removeView(it) }
-                        fullScreenView = null
-                        this@apply.visibility = View.VISIBLE
-                        fullScreenCallback?.onCustomViewHidden()
-                        fullScreenCallback = null
-                        activity?.requestedOrientation = previousOrientation
-                        activity?.window?.decorView?.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
-                    }
-                }
-                loadUrl(url)
             }
-        },
-        update = { webView ->
-            if (webView.url != url) webView.loadUrl(url)
-            webView.onResume()
-        },
-        modifier = modifier
-    )
-}
-
-private tailrec fun android.content.Context.findComponentActivity(): ComponentActivity? =
-    when (this) {
-        is ComponentActivity -> this
-        is android.content.ContextWrapper -> baseContext.findComponentActivity()
-        else -> null
+        }
     }
+}
