@@ -444,13 +444,13 @@ private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
                 isFocusableInTouchMode = true
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = true
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.setSupportMultipleWindows(false)
                 settings.loadsImagesAutomatically = true
                 settings.allowContentAccess = true
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                settings.mediaPlaybackRequiresUserGesture = false
+                // Let the broadcaster's player control playback after the user taps Play.
+                settings.mediaPlaybackRequiresUserGesture = true
                 android.webkit.CookieManager.getInstance().setAcceptCookie(true)
                 android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
