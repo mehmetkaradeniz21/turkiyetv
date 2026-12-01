@@ -420,8 +420,7 @@ private fun StreamPlayer(url: String, modifier: Modifier = Modifier) {
             addListener(object : androidx.media3.common.Player.Listener {
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     playbackError = when (error.errorCode) {
-                        androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                        androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_TIMEOUT ->
+                        androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
                             "Yayın sunucusuna bağlanılamadı. Biraz sonra tekrar deneyin."
                         androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
                         androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ->
