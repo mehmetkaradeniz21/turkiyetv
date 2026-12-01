@@ -13,6 +13,7 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -256,11 +257,20 @@ fun TurkiyeTvApp() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         Scaffold(containerColor = Background) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).background(Background).padding(horizontal = 18.dp)) {
-                Spacer(Modifier.height(12.dp))
-                Text("TÜRKİYE TV", color = Accent, fontSize = 17.sp, letterSpacing = 3.sp)
-                Text("Televizyonun her yerde.", color = Color.White, fontSize = 27.sp)
-                Spacer(Modifier.height(14.dp))
+            if (selectedChannel != null) {
+                BackHandler(enabled = true) { selectedChannel = null }
+            }
+            Column(
+                Modifier.fillMaxSize()
+                    .then(if (selectedChannel == null) Modifier.padding(padding).padding(horizontal = 18.dp) else Modifier)
+                    .background(if (selectedChannel != null) Color.Black else Background)
+            ) {
+                if (selectedChannel == null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text("TÜRKİYE TV", color = Accent, fontSize = 17.sp, letterSpacing = 3.sp)
+                    Text("Televizyonun her yerde.", color = Color.White, fontSize = 27.sp)
+                    Spacer(Modifier.height(14.dp))
+                }
 
                 if (selectedChannel == null) {
                     InfoDashboard(
@@ -298,28 +308,10 @@ fun TurkiyeTvApp() {
 
                 if (selectedChannel != null) {
                     val channel = selectedChannel!!
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(channel.name, color = Color.White, fontSize = 22.sp)
-                        Spacer(Modifier.weight(1f))
-                        if (isPlayerFullscreen) {
-                            TextButton(onClick = { isPlayerFullscreen = false }) {
-                                Text("Ekranı küçült")
-                            }
-                        } else {
-                            TextButton(onClick = { isPlayerFullscreen = true }) {
-                                Text("Tam ekran")
-                            }
-                            TextButton(onClick = { selectedChannel = null }) {
-                                Text("Kanal listesi")
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
                     if (channel.streamUrl.isNotBlank()) {
-                        StreamPlayer(channel.streamUrl, Modifier.fillMaxWidth().weight(1f))
+                        StreamPlayer(channel.streamUrl, Modifier.fillMaxSize())
                     } else {
-                        Card(modifier = Modifier.fillMaxWidth().weight(1f),
-                            colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                             Text("Bu kanal için doğrulanmış yayın adresi bulunmuyor.",
                                 Modifier.padding(18.dp), color = Color.LightGray)
                         }
