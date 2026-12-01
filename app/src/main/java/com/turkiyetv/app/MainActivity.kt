@@ -446,6 +446,10 @@ private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
     AndroidView(
         factory = { ctx ->
             WebView(ctx).apply {
+                setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                setBackgroundColor(android.graphics.Color.BLACK)
+                isFocusable = true
+                isFocusableInTouchMode = true
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
@@ -453,6 +457,7 @@ private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
                 settings.setSupportMultipleWindows(false)
                 settings.loadsImagesAutomatically = true
                 settings.allowContentAccess = true
+                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 android.webkit.CookieManager.getInstance().setAcceptCookie(true)
                 android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webViewClient = object : WebViewClient() {
