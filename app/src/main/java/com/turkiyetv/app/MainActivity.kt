@@ -432,6 +432,9 @@ private fun StreamPlayer(url: String, modifier: Modifier = Modifier) {
 @Suppress("SetJavaScriptEnabled")
 @Composable
 private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val hostActivity = remember(context) { context.findComponentActivity() }
+
     AndroidView(
         factory = { ctx ->
             WebView(ctx).apply {
@@ -441,36 +444,40 @@ private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
                 isFocusableInTouchMode = true
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = false
+                settings.mediaPlaybackRequiresUserGesture = true
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.setSupportMultipleWindows(false)
                 settings.loadsImagesAutomatically = true
                 settings.allowContentAccess = true
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                settings.mediaPlaybackRequiresUserGesture = false
                 android.webkit.CookieManager.getInstance().setAcceptCookie(true)
                 android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(
                         view: WebView, request: android.webkit.WebResourceRequest
-                    ): Boolean = false
+                    ): Boolean {
+                        val scheme = request.url.scheme?.lowercase(Locale.ROOT)
+                        return scheme != "https" && scheme != "http"
+                    }
                 }
+
                 webChromeClient = object : WebChromeClient() {
-                    private var customView: View? = null
-                    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+                    private var fullScreenView: View? = null
+                    private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
+                    private var previousOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
                     override fun onShowCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {
-                        if (customView != null) {
-                            callback.onCustomViewHidden()
-                            return
-                        }
-                        val activity = ctx as? ComponentActivity
+                        val activity = hostActivity
                         val decor = activity?.window?.decorView as? android.view.ViewGroup
-                        if (decor == null) {
+                        if (activity == null || decor == null || fullScreenView != null) {
                             callback.onCustomViewHidden()
                             return
                         }
-                        customView = view
-                        customViewCallback = callback
+                        previousOrientation = activity.requestedOrientation
+                        fullScreenView = view
+                        fullScreenCallback = callback
                         view.setBackgroundColor(android.graphics.Color.BLACK)
                         decor.addView(view, android.view.ViewGroup.LayoutParams(
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -479,27 +486,41 @@ private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
                         this@apply.visibility = View.GONE
                         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         activity.window.decorView.systemUiVisibility = (
-                            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                             )
                     }
 
                     override fun onHideCustomView() {
-                        val activity = ctx as? ComponentActivity
+                        val activity = hostActivity
                         val decor = activity?.window?.decorView as? android.view.ViewGroup
-                        customView?.let { decor?.removeView(it) }
-                        customView = null
+                        fullScreenView?.let { decor?.removeView(it) }
+                        fullScreenView = null
                         this@apply.visibility = View.VISIBLE
-                        customViewCallback?.onCustomViewHidden()
-                        customViewCallback = null
-                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        fullScreenCallback?.onCustomViewHidden()
+                        fullScreenCallback = null
+                        activity?.requestedOrientation = previousOrientation
+                        activity?.window?.decorView?.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
                     }
                 }
                 loadUrl(url)
             }
         },
-        update = { webView -> if (webView.url != url) webView.loadUrl(url) },
+        update = { webView ->
+            if (webView.url != url) webView.loadUrl(url)
+            webView.onResume()
+        },
         modifier = modifier
     )
 }
+
+private tailrec fun android.content.Context.findComponentActivity(): ComponentActivity? =
+    when (this) {
+        is ComponentActivity -> this
+        is android.content.ContextWrapper -> baseContext.findComponentActivity()
+        else -> null
+    }
