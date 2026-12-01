@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
 import android.view.View
-import android.content.pm.ActivityInfo
-import android.view.View
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
