@@ -1,8 +1,6 @@
 package com.turkiyetv.app
 
 import android.os.Bundle
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -21,6 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
@@ -45,7 +46,6 @@ fun TurkiyeTvApp() {
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     val categories = listOf("Tümü", "Ulusal", "Haber", "Spor", "Çocuk", "Belgesel")
-    val context = androidx.compose.ui.platform.LocalContext.current
     val visibleChannels = starterChannels.filter {
         (selectedCategory == "Tümü" || it.category == selectedCategory) &&
             it.name.contains(search, ignoreCase = true)
@@ -82,9 +82,11 @@ fun TurkiyeTvApp() {
                     Spacer(Modifier.height(8.dp))
                     if (channel.streamUrl.isNotBlank()) {
                         StreamPlayer(channel.streamUrl)
+                    } else if (channel.officialUrl.isNotBlank()) {
+                        OfficialWebPlayer(channel.officialUrl)
                     } else {
                         Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
-                            Text("Bu kanal için henüz doğrulanmış resmî yayın adresi eklenmedi.",
+                            Text("Bu kanal için henüz resmî yayın adresi eklenmedi.",
                                 Modifier.padding(18.dp), color = Color.LightGray)
                         }
                     }
@@ -100,12 +102,7 @@ fun TurkiyeTvApp() {
                         items(visibleChannels) { channel ->
                             Card(
                                 Modifier.fillMaxWidth().clickable {
-                                    if (channel.officialUrl.isNotBlank()) {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(channel.officialUrl))
-                                        context.startActivity(intent)
-                                    } else {
-                                        selectedChannel = channel
-                                    }
+                                    selectedChannel = channel
                                 },
                                 colors = CardDefaults.cardColors(containerColor = SurfaceDark),
                                 shape = RoundedCornerShape(16.dp)
@@ -153,5 +150,27 @@ private fun StreamPlayer(url: String) {
     AndroidView(
         factory = { ctx -> PlayerView(ctx).apply { this.player = player } },
         modifier = Modifier.fillMaxWidth().height(220.dp)
+    )
+}
+
+ 
+@Suppress("SetJavaScriptEnabled")
+@Composable
+private fun OfficialWebPlayer(url: String) {
+    AndroidView(
+        factory = { ctx ->
+            WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                webViewClient = WebViewClient()
+                webChromeClient = WebChromeClient()
+                loadUrl(url)
+            }
+        },
+        update = { webView ->
+            if (webView.url != url) webView.loadUrl(url)
+        },
+        modifier = Modifier.fillMaxWidth().height(520.dp)
     )
 }
