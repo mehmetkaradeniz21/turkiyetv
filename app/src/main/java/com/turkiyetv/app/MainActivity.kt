@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -141,6 +144,7 @@ fun TurkiyeTvApp() {
     var search by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
+    var isPlayerFullscreen by remember { mutableStateOf(true) }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var permissionVersion by remember { mutableIntStateOf(0) }
     var location by remember { mutableStateOf<Location?>(null) }
@@ -225,17 +229,25 @@ fun TurkiyeTvApp() {
             it.name.contains(search, ignoreCase = true)
     }
 
-    LaunchedEffect(selectedChannel) {
+    LaunchedEffect(selectedChannel, isPlayerFullscreen) {
         val window = activity?.window ?: return@LaunchedEffect
         if (selectedChannel != null) {
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+            WindowCompat.setDecorFitsSystemWindows(window, !isPlayerFullscreen)
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            if (isPlayerFullscreen) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
         } else {
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+            WindowCompat.setDecorFitsSystemWindows(window, true)
+            WindowInsetsControllerCompat(window, window.decorView)
+                .show(WindowInsetsCompat.Type.systemBars())
+            isPlayerFullscreen = true
         }
     }
 
@@ -289,7 +301,18 @@ fun TurkiyeTvApp() {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(channel.name, color = Color.White, fontSize = 22.sp)
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { selectedChannel = null }) { Text("Kapat") }
+                        if (isPlayerFullscreen) {
+                            TextButton(onClick = { isPlayerFullscreen = false }) {
+                                Text("Ekranı küçült")
+                            }
+                        } else {
+                            TextButton(onClick = { isPlayerFullscreen = true }) {
+                                Text("Tam ekran")
+                            }
+                            TextButton(onClick = { selectedChannel = null }) {
+                                Text("Kanal listesi")
+                            }
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     if (channel.streamUrl.isNotBlank()) {
@@ -311,7 +334,7 @@ fun TurkiyeTvApp() {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
                         items(visibleChannels) { channel ->
                             Card(
-                                Modifier.fillMaxWidth().clickable { selectedChannel = channel },
+                                Modifier.fillMaxWidth().clickable { selectedChannel = channel; isPlayerFullscreen = true },
                                 colors = CardDefaults.cardColors(containerColor = SurfaceDark),
                                 shape = RoundedCornerShape(18.dp)
                             ) {
