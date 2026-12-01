@@ -3,6 +3,8 @@ package com.turkiyetv.app
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.pm.ActivityInfo
+import android.view.View
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -138,6 +140,7 @@ private suspend fun loadRates(): Pair<List<FxRate>, String> = withContext(Dispat
 @Composable
 fun TurkiyeTvApp() {
     val context = LocalContext.current
+    val activity = context as? ComponentActivity
     var search by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
@@ -225,16 +228,30 @@ fun TurkiyeTvApp() {
             it.name.contains(search, ignoreCase = true)
     }
 
+    LaunchedEffect(selectedChannel) {
+        val window = activity?.window ?: return@LaunchedEffect
+        if (selectedChannel != null) {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+        } else {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background, surface = SurfaceDark, primary = Accent,
         onBackground = Color.White, onSurface = Color.White
     )) {
         Scaffold(containerColor = Background) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).background(Background).padding(horizontal = 18.dp)) {
-                Spacer(Modifier.height(22.dp))
-                Text("TÜRKİYE TV", color = Accent, fontSize = 13.sp, letterSpacing = 3.sp)
-                Text("Televizyonun her yerde.", color = Color.White, fontSize = 25.sp)
                 Spacer(Modifier.height(12.dp))
+                Text("TÜRKİYE TV", color = Accent, fontSize = 17.sp, letterSpacing = 3.sp)
+                Text("Televizyonun her yerde.", color = Color.White, fontSize = 27.sp)
+                Spacer(Modifier.height(14.dp))
 
                 if (selectedChannel == null) {
                     InfoDashboard(
@@ -272,8 +289,12 @@ fun TurkiyeTvApp() {
 
                 if (selectedChannel != null) {
                     val channel = selectedChannel!!
-                    Text(channel.name, color = Color.White, fontSize = 20.sp)
-                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(channel.name, color = Color.White, fontSize = 22.sp)
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { selectedChannel = null }) { Text("Kapat") }
+                    }
+                    Spacer(Modifier.height(4.dp))
                     if (channel.streamUrl.isNotBlank()) {
                         StreamPlayer(channel.streamUrl, Modifier.fillMaxWidth().weight(1f))
                     } else if (channel.officialUrl.isNotBlank()) {
@@ -285,7 +306,6 @@ fun TurkiyeTvApp() {
                                 Modifier.padding(18.dp), color = Color.LightGray)
                         }
                     }
-                    TextButton(onClick = { selectedChannel = null }) { Text("Kanal listesine dön") }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Kanallar", color = Color.White, fontSize = 19.sp)
@@ -298,15 +318,15 @@ fun TurkiyeTvApp() {
                             Card(
                                 Modifier.fillMaxWidth().clickable { selectedChannel = channel },
                                 colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(18.dp)
                             ) {
-                                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(44.dp).background(Color(0xFF26344A), RoundedCornerShape(12.dp)),
-                                        contentAlignment = Alignment.Center) { Text(channel.name.take(2), color = Accent) }
-                                    Spacer(Modifier.width(12.dp))
+                                Row(Modifier.fillMaxWidth().heightIn(min = 78.dp).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(58.dp).background(Color(0xFF26344A), RoundedCornerShape(15.dp)),
+                                        contentAlignment = Alignment.Center) { Text(channel.name.take(2), color = Accent, fontSize = 19.sp) }
+                                    Spacer(Modifier.width(16.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(channel.name, color = Color.White)
-                                        Text(channel.category, color = Color.Gray, fontSize = 12.sp)
+                                        Text(channel.name, color = Color.White, fontSize = 18.sp)
+                                        Text(channel.category, color = Color.Gray, fontSize = 13.sp)
                                     }
                                     IconButton(onClick = {
                                         favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id
@@ -418,7 +438,17 @@ private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
-                webViewClient = WebViewClient()
+                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.setSupportMultipleWindows(false)
+                settings.loadsImagesAutomatically = true
+                settings.allowContentAccess = true
+                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView, request: android.webkit.WebResourceRequest
+                    ): Boolean = false
+                }
                 webChromeClient = WebChromeClient()
                 loadUrl(url)
             }
