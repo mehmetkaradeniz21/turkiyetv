@@ -129,6 +129,22 @@ fun TurkiyeTvApp() {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101A2B)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("TÜRKİYE TV", color = Accent, fontSize = 13.sp, letterSpacing = 2.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text("Editör & Geliştirici", color = Color.LightGray, fontSize = 11.sp)
+                        Text("Mehmet Reşit Karadeniz", color = Color.White, fontSize = 14.sp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Text("Yalnızca yayın izni bulunan resmî akışlar eklenecektir.", color = Color.Gray, fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
             }
