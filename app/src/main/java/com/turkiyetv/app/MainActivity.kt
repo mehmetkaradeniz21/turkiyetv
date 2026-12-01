@@ -150,6 +150,7 @@ fun TurkiyeTvApp() {
     var rateDate by remember { mutableStateOf("") }
     var infoError by remember { mutableStateOf<String?>(null) }
     var loadingInfo by remember { mutableStateOf(false) }
+    var infoExpanded by remember { mutableStateOf(false) }
 
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -239,6 +240,7 @@ fun TurkiyeTvApp() {
                     InfoDashboard(
                         cityName = cityName, weather = weather, rates = rates,
                         rateDate = rateDate, loading = loadingInfo, error = infoError,
+                        expanded = infoExpanded, onToggle = { infoExpanded = !infoExpanded },
                         onEnableLocation = {
                             locationPermission.launch(arrayOf(
                                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -334,51 +336,61 @@ fun TurkiyeTvApp() {
 @Composable
 private fun InfoDashboard(
     cityName: String, weather: WeatherInfo?, rates: List<FxRate>, rateDate: String,
-    loading: Boolean, error: String?, onEnableLocation: () -> Unit,
-    onRefreshRates: () -> Unit, hasLocationPermission: Boolean
+    loading: Boolean, error: String?, expanded: Boolean, onToggle: () -> Unit,
+    onEnableLocation: () -> Unit, onRefreshRates: () -> Unit, hasLocationPermission: Boolean
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101A2B)),
         shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("GÜNCEL BİLGİLER", color = Accent, fontSize = 12.sp, letterSpacing = 1.5.sp)
-                Spacer(Modifier.weight(1f))
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("GÜNCEL BİLGİLER", color = Accent, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Text(
+                        text = "🌤  ${weather?.temperature ?: "—"}  ·  💱 USD ${rates.firstOrNull { it.code == "USD" }?.selling ?: "—"}",
+                        color = Color.White, fontSize = 13.sp
+                    )
+                }
+                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                TextButton(onClick = onToggle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text(if (expanded) "Gizle ▲" else "Detay ▼", color = Accent, fontSize = 12.sp)
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
-                    Column(Modifier.padding(10.dp)) {
-                        Text("HAVA DURUMU", color = Color.LightGray, fontSize = 10.sp)
-                        Text(cityName, color = Color.White, fontSize = 13.sp, maxLines = 1)
-                        Text(weather?.temperature ?: "—", color = Color.White, fontSize = 25.sp)
-                        Text(weather?.description ?: "Konum bilgisi gerekli", color = Accent, fontSize = 11.sp)
-                        Text("Hissedilen: ${weather?.feelsLike ?: "—"}", color = Color.LightGray, fontSize = 10.sp)
-                        Text("Nem: ${weather?.humidity ?: "—"} · Rüzgâr: ${weather?.wind ?: "—"}", color = Color.LightGray, fontSize = 10.sp)
-                        if (!hasLocationPermission) {
-                            TextButton(onClick = onEnableLocation, contentPadding = PaddingValues(0.dp)) {
-                                Text("Konum izni ver", fontSize = 11.sp)
+            if (expanded) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Column(Modifier.padding(9.dp)) {
+                            Text("HAVA DURUMU", color = Color.LightGray, fontSize = 10.sp)
+                            Text(cityName, color = Color.White, fontSize = 12.sp, maxLines = 1)
+                            Text(weather?.temperature ?: "—", color = Color.White, fontSize = 23.sp)
+                            Text(weather?.description ?: "Konum bilgisi gerekli", color = Accent, fontSize = 10.sp)
+                            Text("Hissedilen: ${weather?.feelsLike ?: "—"}", color = Color.LightGray, fontSize = 10.sp)
+                            Text("Nem: ${weather?.humidity ?: "—"} · Rüzgâr: ${weather?.wind ?: "—"}", color = Color.LightGray, fontSize = 9.sp)
+                            if (!hasLocationPermission) {
+                                TextButton(onClick = onEnableLocation, contentPadding = PaddingValues(0.dp)) {
+                                    Text("Konum izni ver", fontSize = 10.sp)
+                                }
                             }
                         }
                     }
-                }
-                Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
-                    Column(Modifier.padding(10.dp)) {
-                        Text("DÖVİZ KURLARI", color = Color.LightGray, fontSize = 10.sp)
-                        Text("TCMB · ${rateDate.ifBlank { "Son yayımlanan" }}", color = Color.Gray, fontSize = 9.sp)
-                        if (rates.isEmpty()) {
-                            Text("Kur bilgisi yükleniyor", color = Color.White, fontSize = 12.sp)
-                        } else {
-                            rates.forEach { rate ->
-                                Text(rate.code, color = Accent, fontSize = 11.sp)
-                                Text("Alış ${rate.buying}", color = Color.White, fontSize = 11.sp)
-                                Text("Satış ${rate.selling}", color = Color.LightGray, fontSize = 10.sp)
+                    Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Column(Modifier.padding(9.dp)) {
+                            Text("DÖVİZ KURLARI", color = Color.LightGray, fontSize = 10.sp)
+                            Text("TCMB · ${rateDate.ifBlank { "Son yayımlanan" }}", color = Color.Gray, fontSize = 9.sp)
+                            if (rates.isEmpty()) {
+                                Text("Kur bilgisi yükleniyor", color = Color.White, fontSize = 11.sp)
+                            } else {
+                                rates.forEach { rate ->
+                                    Text(rate.code, color = Accent, fontSize = 10.sp)
+                                    Text("Alış ${rate.buying}", color = Color.White, fontSize = 10.sp)
+                                    Text("Satış ${rate.selling}", color = Color.LightGray, fontSize = 9.sp)
+                                }
                             }
+                            Text("Gösterge kurudur.", color = Color.Gray, fontSize = 9.sp)
                         }
-                        Text("Gösterge kurudur.", color = Color.Gray, fontSize = 9.sp)
                     }
                 }
+                if (error != null) Text(error, color = Color(0xFFFFB86B), fontSize = 10.sp)
             }
-            if (error != null) Text(error, color = Color(0xFFFFB86B), fontSize = 10.sp)
         }
     }
 }
