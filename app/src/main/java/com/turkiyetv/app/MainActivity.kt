@@ -528,7 +528,7 @@ fun TurkiyeTvApp() {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
                         if (activeTab == "news") item {
                             NewsSection(
-                                news = newsItems, expanded = newsExpanded, loading = newsLoading, error = newsError,
+                                news = newsItems, expanded = true, loading = newsLoading, error = newsError,
                                 onToggle = { newsExpanded = !newsExpanded },
                                 onRefresh = {
                                     scope.launch {
@@ -542,7 +542,7 @@ fun TurkiyeTvApp() {
                         }
                         if (activeTab == "videos") item {
                             VideoSection(
-                                expanded = videosExpanded, onToggle = { videosExpanded = !videosExpanded },
+                                expanded = true, onToggle = { activeTab = "channels" },
                                 onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             )
                         }
