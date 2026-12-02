@@ -571,6 +571,80 @@ fun TurkiyeTvApp() {
 
 
 @Composable
+private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
+    val domain = when (channel.id) {
+        "trt1" -> "trt1.com.tr"
+        "trthaber" -> "trthaber.com"
+        "trtspor" -> "trtspor.com.tr"
+        "trtbelgesel" -> "trtbelgesel.com.tr"
+        "trt2" -> "trt2.com.tr"
+        "trtcocuk" -> "trtcocuk.net.tr"
+        "trtturk" -> "trtturk.com.tr"
+        "trtmuzik" -> "trtmuzik.net.tr"
+        "24tv" -> "tv24.com.tr"
+        "360" -> "tv360.com.tr"
+        "ahaber" -> "ahaber.com.tr"
+        "ntv" -> "ntv.com.tr"
+        "haberturk" -> "haberturk.com"
+        "halktv" -> "halktv.com.tr"
+        "sozcu" -> "szctv.com.tr"
+        "tgrthaber" -> "tgrthaber.com"
+        "bloomberght" -> "bloomberght.com"
+        else -> "google.com"
+    }
+    Box(Modifier.size(size).background(Color.White, RoundedCornerShape(12.dp)).padding(5.dp), contentAlignment = Alignment.Center) {
+        AsyncImage(
+            model = "https://www.google.com/s2/favicons?domain=$domain&sz=128",
+            contentDescription = channel.name,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+@Composable
+private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChannel: (Channel) -> Unit) {
+    var stripVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(channel.id, stripVisible) {
+        if (stripVisible) { kotlinx.coroutines.delay(5000); stripVisible = false }
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        when {
+            channel.webUrl.isNotBlank() -> OfficialWebPlayer(channel.webUrl, Modifier.fillMaxSize())
+            channel.streamUrl.isNotBlank() -> StreamPlayer(channel.streamUrl, Modifier.fillMaxSize())
+            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Bu kanal için doğrulanmış yayın adresi bulunmuyor.", color = Color.White)
+            }
+        }
+        if (stripVisible) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC080D18)).padding(vertical = 8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ChannelLogo(channel, 34.dp)
+                    Spacer(Modifier.width(9.dp))
+                    Text(channel.name, color = Color.White, fontSize = 13.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text("KANALLAR", color = Color.LightGray, fontSize = 10.sp)
+                }
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    items(channels, key = { it.id }) { item ->
+                        Column(Modifier.width(62.dp).background(if (item.id == channel.id) Color(0xFF254D5B) else Color(0x55333333), RoundedCornerShape(10.dp)).clickable { onSelectChannel(item); stripVisible = true }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            ChannelLogo(item, 38.dp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(item.name, color = Color.White, fontSize = 9.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        Box(Modifier.align(Alignment.TopEnd).padding(12.dp).background(Color(0x66000000), RoundedCornerShape(20.dp)).clickable { stripVisible = !stripVisible }.padding(horizontal = 12.dp, vertical = 7.dp)) {
+            Text(if (stripVisible) "Gizle" else "Kanallar", color = Color.White, fontSize = 11.sp)
+        }
+        if (!stripVisible) {
+            Box(Modifier.fillMaxSize().clickable { stripVisible = true })
+        }
+    }
+}
+
+@Composable
 private fun NewsSection(
     news: List<NewsItem>, expanded: Boolean, loading: Boolean, error: String?,
     onToggle: () -> Unit, onRefresh: () -> Unit, onOpen: (String) -> Unit
