@@ -575,12 +575,32 @@ fun TurkiyeTvApp() {
 private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
     // Yayıncı logoları için yazılı kullanım izni doğrulanmadığından marka görseli indirilmez.
     // Kanalı ayırt etmek için kanal adından üretilen metin rozeti gösterilir.
+    val mark = when (channel.id) {
+        "trt1" -> "T1"
+        "trthaber" -> "TH"
+        "trtspor" -> "TS"
+        "trtbelgesel" -> "TB"
+        "trt2" -> "T2"
+        "trtcocuk" -> "TC"
+        "trtturk" -> "TT"
+        "trtmuzik" -> "TM"
+        "24tv" -> "24"
+        "360" -> "360"
+        "ahaber" -> "A"
+        "ntv" -> "NTV"
+        "haberturk" -> "HT"
+        "halktv" -> "H"
+        "sozcu" -> "S"
+        "tgrthaber" -> "TG"
+        "bloomberght" -> "BHT"
+        else -> channel.name.take(2).uppercase(Locale("tr", "TR"))
+    }
     Box(
         Modifier.size(size).background(Color(0xFF202B3C), RoundedCornerShape(12.dp)).padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            channel.name.replace(" ", "").take(3).uppercase(Locale("tr", "TR")),
+            mark,
             color = Color.White,
             fontSize = if (size < 40.dp) 9.sp else 12.sp,
             maxLines = 1
