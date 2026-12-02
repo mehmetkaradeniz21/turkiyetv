@@ -423,7 +423,7 @@ fun TurkiyeTvApp() {
                                     var loc = location
                                     if (loc == null) {
                                         val ip = loadIpLocation()
-                                        cityName = "\${ip.city} (yaklaşık)"
+                                        cityName = "${ip.city} (yaklaşık)"
                                         loc = Location("ip").apply { latitude = ip.latitude; longitude = ip.longitude }
                                         location = loc
                                     }
