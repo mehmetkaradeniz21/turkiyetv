@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
 import android.view.View
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -311,7 +314,9 @@ fun TurkiyeTvApp() {
 
                 if (selectedChannel != null) {
                     val channel = selectedChannel!!
-                    if (channel.streamUrl.isNotBlank()) {
+                    if (channel.webUrl.isNotBlank()) {
+                        OfficialWebPlayer(channel.webUrl, Modifier.fillMaxSize())
+                    } else if (channel.streamUrl.isNotBlank()) {
                         StreamPlayer(channel.streamUrl, Modifier.fillMaxSize())
                     } else {
                         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
@@ -481,6 +486,37 @@ private fun InfoDashboard(
             }
         }
     }
+}
+
+@Composable
+private fun OfficialWebPlayer(url: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val webView = remember(url) {
+        WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.loadsImagesAutomatically = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            webChromeClient = WebChromeClient()
+            webViewClient = WebViewClient()
+            setBackgroundColor(android.graphics.Color.BLACK)
+            loadUrl(url)
+        }
+    }
+    DisposableEffect(webView) {
+        onDispose {
+            webView.stopLoading()
+            webView.loadUrl("about:blank")
+            webView.removeAllViews()
+            webView.destroy()
+        }
+    }
+    AndroidView(
+        factory = { webView },
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
