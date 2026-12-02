@@ -200,6 +200,9 @@ fun TurkiyeTvApp() {
     var loadingInfo by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(false) }
     var otherChannelsExpanded by remember { mutableStateOf(false) }
+    var menuSection by remember { mutableStateOf("none") }
+    var lastUpdated by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     var selectedTheme by remember {
         mutableStateOf(context.getSharedPreferences("turkiye_tv_settings", Context.MODE_PRIVATE)
             .getString("theme", "midnight") ?: "midnight")
@@ -326,32 +329,52 @@ fun TurkiyeTvApp() {
                     Text("TÜRKİYE TV", color = Accent, fontSize = 17.sp, letterSpacing = 3.sp)
                     Text("Televizyonun her yerde.", color = AppText, fontSize = 27.sp)
                     Spacer(Modifier.height(10.dp))
-                    Text("GÖRÜNÜM TEMASI", color = AppMuted, fontSize = 11.sp, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(6.dp))
-                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        items(listOf(
-                            "midnight" to "Gece Mavisi",
-                            "amoled" to "AMOLED Siyah",
-                            "light" to "Açık",
-                            "turkey" to "Türkiye"
-                        )) { item ->
-                            FilterChip(
-                                selected = selectedTheme == item.first,
-                                onClick = {
-                                    selectedTheme = item.first
-                                    context.getSharedPreferences("turkiye_tv_settings", Context.MODE_PRIVATE)
-                                        .edit().putString("theme", item.first).apply()
-                                },
-                                label = { Text(item.second, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Accent.copy(alpha = 0.22f),
-                                    selectedLabelColor = AppText,
-                                    labelColor = AppMuted
-                                )
-                            )
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                listOf("about" to "Hakkında", "themes" to "Temalar", "settings" to "Ayarlar").forEach { item ->
+                                    TextButton(onClick = { menuSection = if (menuSection == item.first) "none" else item.first }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) {
+                                        Text((if (menuSection == item.first) "● " else "") + item.second, color = if (menuSection == item.first) Accent else AppText, fontSize = 12.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                            when (menuSection) {
+                                "about" -> Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                    Text("Türkiye TV", color = AppText, fontSize = 15.sp)
+                                    Text("Canlı televizyon, hava durumu ve döviz bilgileri tek uygulamada.", color = AppMuted, fontSize = 11.sp)
+                                    Text("Android 8.0 ve üzeri hedeflenir.", color = AppMuted2, fontSize = 10.sp)
+                                }
+                                "themes" -> androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    items(listOf("midnight" to "Gece Mavisi", "amoled" to "AMOLED Siyah", "light" to "Açık", "turkey" to "Türkiye")) { item ->
+                                        FilterChip(selected = selectedTheme == item.first, onClick = {
+                                            selectedTheme = item.first
+                                            context.getSharedPreferences("turkiye_tv_settings", Context.MODE_PRIVATE).edit().putString("theme", item.first).apply()
+                                        }, label = { Text(item.second, fontSize = 11.sp) })
+                                    }
+                                }
+                                "settings" -> Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                    Text("Son güncelleme: \${lastUpdated.ifBlank { "Henüz alınmadı" }}", color = AppMuted, fontSize = 10.sp)
+                                    Text("Konum izni yoksa hava durumu IP üzerinden yaklaşık belirlenir.", color = AppMuted2, fontSize = 10.sp)
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            loadingInfo = true
+                                            infoError = null
+                                            try {
+                                                val result = loadRates()
+                                                rates = result.first
+                                                rateDate = result.second
+                                                val loc = location ?: Location("fallback").apply { latitude = 37.91; longitude = 40.23 }
+                                                weather = loadWeather(loc.latitude, loc.longitude)
+                                                lastUpdated = SimpleDateFormat("HH:mm", Locale("tr", "TR")).format(Date())
+                                            } catch (_: Exception) { infoError = "Güncel bilgiler alınamadı. İnternet bağlantısını kontrol edin." }
+                                            finally { loadingInfo = false }
+                                        }
+                                    }) { Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Bilgileri yenile", fontSize = 11.sp) }
+                                }
+                            }
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
                 }
 
                 if (selectedChannel == null) {
