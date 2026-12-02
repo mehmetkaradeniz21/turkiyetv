@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.turkiyetv.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.turkiyetv.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        targetSdk = 36
+        versionCode = 6
+        versionName = "0.6.0"
     }
 
     // GitHub Actions can sign every debug APK with the same private keystore.
@@ -39,6 +39,10 @@ android {
         buildTypes {
             getByName("debug") {
                 signingConfig = signingConfigs.getByName("persistent")
+            }
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("persistent")
+                isMinifyEnabled = false
             }
         }
     }
