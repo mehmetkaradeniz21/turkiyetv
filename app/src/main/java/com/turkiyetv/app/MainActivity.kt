@@ -86,15 +86,15 @@ private val TurkeyPalette = AppPalette(
     Color.White, Color(0xFFE8C7CC), Color(0xFFBFA1A6)
 )
 private val LocalAppPalette = androidx.compose.runtime.staticCompositionLocalOf { MidnightPalette }
-private val Background: Color get() = LocalAppPalette.current.background
-private val SurfaceDark: Color get() = LocalAppPalette.current.surface
-private val Accent: Color get() = LocalAppPalette.current.accent
-private val Panel: Color get() = LocalAppPalette.current.panel
-private val PanelAlt: Color get() = LocalAppPalette.current.panelAlt
-private val Tile: Color get() = LocalAppPalette.current.tile
-private val AppText: Color get() = LocalAppPalette.current.text
-private val AppMuted: Color get() = LocalAppPalette.current.muted
-private val AppMuted2: Color get() = LocalAppPalette.current.muted2
+private val Background: Color @Composable get() = LocalAppPalette.current.background
+private val SurfaceDark: Color @Composable get() = LocalAppPalette.current.surface
+private val Accent: Color @Composable get() = LocalAppPalette.current.accent
+private val Panel: Color @Composable get() = LocalAppPalette.current.panel
+private val PanelAlt: Color @Composable get() = LocalAppPalette.current.panelAlt
+private val Tile: Color @Composable get() = LocalAppPalette.current.tile
+private val AppText: Color @Composable get() = LocalAppPalette.current.text
+private val AppMuted: Color @Composable get() = LocalAppPalette.current.muted
+private val AppMuted2: Color @Composable get() = LocalAppPalette.current.muted2
 
 private fun paletteFor(theme: String): AppPalette = when (theme) {
     "amoled" -> AmoledPalette
