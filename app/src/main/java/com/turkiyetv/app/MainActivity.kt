@@ -156,6 +156,7 @@ fun TurkiyeTvApp() {
     var infoError by remember { mutableStateOf<String?>(null) }
     var loadingInfo by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(false) }
+    var otherChannelsExpanded by remember { mutableStateOf(false) }
 
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -225,10 +226,12 @@ fun TurkiyeTvApp() {
     }
 
     val categories = listOf("Tümü", "Ulusal", "Haber", "Spor", "Belgesel")
-    val visibleChannels = starterChannels.filter {
+    val channelFilter: (Channel) -> Boolean = {
         (selectedCategory == "Tümü" || it.category == selectedCategory) &&
             it.name.contains(search, ignoreCase = true)
     }
+    val visibleChannels = starterChannels.filter(channelFilter)
+    val visibleOtherChannels = otherChannels.filter(channelFilter)
 
     LaunchedEffect(selectedChannel, isPlayerFullscreen) {
         val window = activity?.window ?: return@LaunchedEffect
@@ -318,32 +321,51 @@ fun TurkiyeTvApp() {
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Kanallar", color = Color.White, fontSize = 19.sp)
+                        Text("TRT Kanalları", color = Color.White, fontSize = 19.sp)
                         Spacer(Modifier.weight(1f))
                         Text("${visibleChannels.size} kanal", color = Color.Gray, fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(8.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
                         items(visibleChannels) { channel ->
-                            Card(
-                                Modifier.fillMaxWidth().clickable { selectedChannel = channel; isPlayerFullscreen = true },
-                                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                                shape = RoundedCornerShape(18.dp)
-                            ) {
-                                Row(Modifier.fillMaxWidth().heightIn(min = 78.dp).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(58.dp).background(Color(0xFF26344A), RoundedCornerShape(15.dp)),
-                                        contentAlignment = Alignment.Center) { Text(channel.name.take(2), color = Accent, fontSize = 19.sp) }
-                                    Spacer(Modifier.width(16.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(channel.name, color = Color.White, fontSize = 18.sp)
-                                        Text(channel.category, color = Color.Gray, fontSize = 13.sp)
+                            ChannelCard(
+                                channel = channel,
+                                favorite = channel.id in favorites,
+                                onSelect = { selectedChannel = channel; isPlayerFullscreen = true },
+                                onFavorite = {
+                                    favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id
+                                }
+                            )
+                        }
+                        if (visibleOtherChannels.isNotEmpty()) {
+                            item {
+                                Card(
+                                    Modifier.fillMaxWidth().clickable { otherChannelsExpanded = !otherChannelsExpanded },
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF17243A)),
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Diğer Kanallar", color = Color.White, fontSize = 17.sp)
+                                            Text("${visibleOtherChannels.size} ek kanal", color = Color.Gray, fontSize = 12.sp)
+                                        }
+                                        Text(if (otherChannelsExpanded) "Gizle ▲" else "Göster ▼", color = Accent, fontSize = 13.sp)
                                     }
-                                    IconButton(onClick = {
-                                        favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id
-                                    }) {
-                                        Icon(Icons.Default.Favorite, contentDescription = "Favori",
-                                            tint = if (channel.id in favorites) Accent else Color.Gray)
-                                    }
+                                }
+                            }
+                            if (otherChannelsExpanded) {
+                                items(visibleOtherChannels) { channel ->
+                                    ChannelCard(
+                                        channel = channel,
+                                        favorite = channel.id in favorites,
+                                        onSelect = { selectedChannel = channel; isPlayerFullscreen = true },
+                                        onFavorite = {
+                                            favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -358,6 +380,42 @@ fun TurkiyeTvApp() {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun ChannelCard(
+    channel: Channel,
+    favorite: Boolean,
+    onSelect: () -> Unit,
+    onFavorite: () -> Unit
+) {
+    Card(
+        Modifier.fillMaxWidth().clickable(onClick = onSelect),
+        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 78.dp).padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(58.dp).background(Color(0xFF26344A), RoundedCornerShape(15.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(channel.name.take(2), color = Accent, fontSize = 19.sp)
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(channel.name, color = Color.White, fontSize = 18.sp)
+                Text(channel.category, color = Color.Gray, fontSize = 13.sp)
+            }
+            IconButton(onClick = onFavorite) {
+                Icon(Icons.Default.Favorite, contentDescription = "Favori",
+                    tint = if (favorite) Accent else Color.Gray)
             }
         }
     }
