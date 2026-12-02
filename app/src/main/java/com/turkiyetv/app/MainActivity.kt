@@ -286,7 +286,7 @@ fun TurkiyeTvApp() {
         if (!hasLocationPermission && location == null) {
             try {
                 val ip = loadIpLocation()
-                cityName = "\${ip.city} (yaklaşık)"
+                cityName = "${ip.city} (yaklaşık)"
                 location = Location("ip").apply { latitude = ip.latitude; longitude = ip.longitude }
             } catch (_: Exception) {
                 if (cityName == "Konum bekleniyor") cityName = "Konum bulunamadı"
@@ -371,7 +371,7 @@ fun TurkiyeTvApp() {
                                     }
                                 }
                                 "settings" -> Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                    Text("Son güncelleme: \${lastUpdated.ifBlank { "Henüz alınmadı" }}", color = AppMuted, fontSize = 10.sp)
+                                    Text("Son güncelleme: ${lastUpdated.ifBlank { "Henüz alınmadı" }}", color = AppMuted, fontSize = 10.sp)
                                     Text("Konum izni yoksa hava durumu IP üzerinden yaklaşık belirlenir.", color = AppMuted2, fontSize = 10.sp)
                                     TextButton(onClick = {
                                         scope.launch {
@@ -384,7 +384,7 @@ fun TurkiyeTvApp() {
                                                 var loc = location
                                                 if (loc == null) {
                                                     val ip = loadIpLocation()
-                                                    cityName = "\${ip.city} (yaklaşık)"
+                                                    cityName = "${ip.city} (yaklaşık)"
                                                     loc = Location("ip").apply { latitude = ip.latitude; longitude = ip.longitude }
                                                     location = loc
                                                 }
@@ -413,7 +413,26 @@ fun TurkiyeTvApp() {
                             ))
                         },
                         onRefreshRates = {
-                            loadingInfo = true
+                            scope.launch {
+                                loadingInfo = true
+                                infoError = null
+                                try {
+                                    val result = loadRates()
+                                    rates = result.first
+                                    rateDate = result.second
+                                    var loc = location
+                                    if (loc == null) {
+                                        val ip = loadIpLocation()
+                                        cityName = "\${ip.city} (yaklaşık)"
+                                        loc = Location("ip").apply { latitude = ip.latitude; longitude = ip.longitude }
+                                        location = loc
+                                    }
+                                    if (loc != null) weather = loadWeather(loc.latitude, loc.longitude)
+                                    lastUpdated = SimpleDateFormat("HH:mm", Locale("tr", "TR")).format(Date())
+                                } catch (_: Exception) {
+                                    infoError = "Güncel bilgiler alınamadı. İnternet bağlantısını kontrol edin."
+                                } finally { loadingInfo = false }
+                            }
                         },
                         hasLocationPermission = hasLocationPermission
                     )
@@ -568,6 +587,9 @@ private fun InfoDashboard(
                     )
                 }
                 if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                IconButton(onClick = onRefreshRates, modifier = Modifier.size(30.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Bilgileri yenile", tint = Accent, modifier = Modifier.size(17.dp))
+                }
                 TextButton(onClick = onToggle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                     Text(if (expanded) "Gizle ▲" else "Detay ▼", color = Accent, fontSize = 12.sp)
                 }
