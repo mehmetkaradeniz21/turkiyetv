@@ -64,8 +64,8 @@ private data class AppPalette(
 
 private val MidnightPalette = AppPalette(
     Color(0xFF090D18), Color(0xFF151C2C), Color(0xFF42D6B4),
-    Panel, PanelAlt, Tile,
-    AppText, AppMuted, AppMuted2
+    Color(0xFF101A2B), Color(0xFF17243A), Color(0xFF26344A),
+    Color.White, Color.LightGray, Color.Gray
 )
 private val AmoledPalette = AppPalette(
     Color.Black, Color(0xFF090909), Color(0xFF00D1FF),
@@ -397,14 +397,14 @@ fun TurkiyeTvApp() {
                     } else {
                         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                             Text("Bu kanal için doğrulanmış yayın adresi bulunmuyor.",
-                                Modifier.padding(18.dp), color = Color.LightGray)
+                                Modifier.padding(18.dp), color = AppMuted)
                         }
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("TRT Kanalları", color = Color.White, fontSize = 19.sp)
+                        Text("TRT Kanalları", color = AppText, fontSize = 19.sp)
                         Spacer(Modifier.weight(1f))
-                        Text("${visibleChannels.size} kanal", color = Color.Gray, fontSize = 12.sp)
+                        Text("${visibleChannels.size} kanal", color = AppMuted2, fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(8.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
@@ -422,7 +422,7 @@ fun TurkiyeTvApp() {
                             item {
                                 Card(
                                     Modifier.fillMaxWidth().clickable { otherChannelsExpanded = !otherChannelsExpanded },
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF17243A)),
+                                    colors = CardDefaults.cardColors(containerColor = PanelAlt),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Row(
@@ -430,8 +430,8 @@ fun TurkiyeTvApp() {
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("Diğer Kanallar", color = Color.White, fontSize = 17.sp)
-                                            Text("${visibleOtherChannels.size} ek kanal", color = Color.Gray, fontSize = 12.sp)
+                                            Text("Diğer Kanallar", color = AppText, fontSize = 17.sp)
+                                            Text("${visibleOtherChannels.size} ek kanal", color = AppMuted2, fontSize = 12.sp)
                                         }
                                         Text(if (otherChannelsExpanded) "Gizle ▲" else "Göster ▼", color = Accent, fontSize = 13.sp)
                                     }
@@ -453,16 +453,17 @@ fun TurkiyeTvApp() {
                     }
                     Spacer(Modifier.height(8.dp))
                     Card(modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF101A2B)),
+                        colors = CardDefaults.cardColors(containerColor = Panel),
                         shape = RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("TÜRKİYE TV", color = Accent, fontSize = 12.sp, letterSpacing = 2.sp)
-                            Text("Editör & Geliştirici · Mehmet Reşit Karadeniz", color = Color.LightGray, fontSize = 11.sp)
+                            Text("Editör & Geliştirici · Mehmet Reşit Karadeniz", color = AppMuted, fontSize = 11.sp)
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -484,19 +485,19 @@ private fun ChannelCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(58.dp).background(Color(0xFF26344A), RoundedCornerShape(15.dp)),
+                Modifier.size(58.dp).background(Tile, RoundedCornerShape(15.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(channel.name.take(2), color = Accent, fontSize = 19.sp)
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(channel.name, color = Color.White, fontSize = 18.sp)
-                Text(channel.category, color = Color.Gray, fontSize = 13.sp)
+                Text(channel.name, color = AppText, fontSize = 18.sp)
+                Text(channel.category, color = AppMuted2, fontSize = 13.sp)
             }
             IconButton(onClick = onFavorite) {
                 Icon(Icons.Default.Favorite, contentDescription = "Favori",
-                    tint = if (favorite) Accent else Color.Gray)
+                    tint = if (favorite) Accent else AppMuted2)
             }
         }
     }
@@ -508,7 +509,7 @@ private fun InfoDashboard(
     loading: Boolean, error: String?, expanded: Boolean, onToggle: () -> Unit,
     onEnableLocation: () -> Unit, onRefreshRates: () -> Unit, hasLocationPermission: Boolean
 ) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101A2B)),
+    Card(colors = CardDefaults.cardColors(containerColor = Panel),
         shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -516,7 +517,7 @@ private fun InfoDashboard(
                     Text("GÜNCEL BİLGİLER", color = Accent, fontSize = 11.sp, letterSpacing = 1.sp)
                     Text(
                         text = "🌤  ${weather?.temperature ?: "—"}  ·  💱 USD ${rates.firstOrNull { it.code == "USD" }?.selling ?: "—"}",
-                        color = Color.White, fontSize = 13.sp
+                        color = AppText, fontSize = 13.sp
                     )
                 }
                 if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -528,12 +529,12 @@ private fun InfoDashboard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
                         Column(Modifier.padding(9.dp)) {
-                            Text("HAVA DURUMU", color = Color.LightGray, fontSize = 10.sp)
-                            Text(cityName, color = Color.White, fontSize = 12.sp, maxLines = 1)
-                            Text(weather?.temperature ?: "—", color = Color.White, fontSize = 23.sp)
+                            Text("HAVA DURUMU", color = AppMuted, fontSize = 10.sp)
+                            Text(cityName, color = AppText, fontSize = 12.sp, maxLines = 1)
+                            Text(weather?.temperature ?: "—", color = AppText, fontSize = 23.sp)
                             Text(weather?.description ?: "Konum bilgisi gerekli", color = Accent, fontSize = 10.sp)
-                            Text("Hissedilen: ${weather?.feelsLike ?: "—"}", color = Color.LightGray, fontSize = 10.sp)
-                            Text("Nem: ${weather?.humidity ?: "—"} · Rüzgâr: ${weather?.wind ?: "—"}", color = Color.LightGray, fontSize = 9.sp)
+                            Text("Hissedilen: ${weather?.feelsLike ?: "—"}", color = AppMuted, fontSize = 10.sp)
+                            Text("Nem: ${weather?.humidity ?: "—"} · Rüzgâr: ${weather?.wind ?: "—"}", color = AppMuted, fontSize = 9.sp)
                             if (!hasLocationPermission) {
                                 TextButton(onClick = onEnableLocation, contentPadding = PaddingValues(0.dp)) {
                                     Text("Konum izni ver", fontSize = 10.sp)
@@ -543,18 +544,18 @@ private fun InfoDashboard(
                     }
                     Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
                         Column(Modifier.padding(9.dp)) {
-                            Text("DÖVİZ KURLARI", color = Color.LightGray, fontSize = 10.sp)
-                            Text("TCMB · ${rateDate.ifBlank { "Son yayımlanan" }}", color = Color.Gray, fontSize = 9.sp)
+                            Text("DÖVİZ KURLARI", color = AppMuted, fontSize = 10.sp)
+                            Text("TCMB · ${rateDate.ifBlank { "Son yayımlanan" }}", color = AppMuted2, fontSize = 9.sp)
                             if (rates.isEmpty()) {
-                                Text("Kur bilgisi yükleniyor", color = Color.White, fontSize = 11.sp)
+                                Text("Kur bilgisi yükleniyor", color = AppText, fontSize = 11.sp)
                             } else {
                                 rates.forEach { rate ->
                                     Text(rate.code, color = Accent, fontSize = 10.sp)
-                                    Text("Alış ${rate.buying}", color = Color.White, fontSize = 10.sp)
-                                    Text("Satış ${rate.selling}", color = Color.LightGray, fontSize = 9.sp)
+                                    Text("Alış ${rate.buying}", color = AppText, fontSize = 10.sp)
+                                    Text("Satış ${rate.selling}", color = AppMuted, fontSize = 9.sp)
                                 }
                             }
-                            Text("Gösterge kurudur.", color = Color.Gray, fontSize = 9.sp)
+                            Text("Gösterge kurudur.", color = AppMuted2, fontSize = 9.sp)
                         }
                     }
                 }
@@ -650,8 +651,8 @@ private fun StreamPlayer(url: String, modifier: Modifier = Modifier) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Yayın açılamadı", color = Color.White, fontSize = 18.sp)
-                    Text(message, color = Color.LightGray, fontSize = 14.sp)
+                    Text("Yayın açılamadı", color = AppText, fontSize = 18.sp)
+                    Text(message, color = AppMuted, fontSize = 14.sp)
                     Button(onClick = {
                         playbackError = null
                         isBuffering = true
