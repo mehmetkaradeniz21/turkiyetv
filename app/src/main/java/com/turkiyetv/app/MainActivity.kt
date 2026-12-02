@@ -513,17 +513,14 @@ fun TurkiyeTvApp() {
                 }
 
                 if (selectedChannel != null) {
-                    val channel = selectedChannel!!
-                    if (channel.webUrl.isNotBlank()) {
-                        OfficialWebPlayer(channel.webUrl, Modifier.fillMaxSize())
-                    } else if (channel.streamUrl.isNotBlank()) {
-                        StreamPlayer(channel.streamUrl, Modifier.fillMaxSize())
-                    } else {
-                        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                            Text("Bu kanal için doğrulanmış yayın adresi bulunmuyor.",
-                                Modifier.padding(18.dp), color = AppMuted)
+                    PlayerScreen(
+                        channel = selectedChannel!!,
+                        channels = (starterChannels + otherChannels).distinctBy { it.id },
+                        onSelectChannel = { nextChannel ->
+                            selectedChannel = nextChannel
+                            isPlayerFullscreen = true
                         }
-                    }
+                    )
                 } else {
                     if (activeTab == "channels") Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Tüm Kanallar", color = AppText, fontSize = 19.sp)
