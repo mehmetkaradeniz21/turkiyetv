@@ -56,9 +56,49 @@ import java.util.Date
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
-private val Background = Color(0xFF090D18)
-private val SurfaceDark = Color(0xFF151C2C)
-private val Accent = Color(0xFF42D6B4)
+private data class AppPalette(
+    val background: Color, val surface: Color, val accent: Color,
+    val panel: Color, val panelAlt: Color, val tile: Color,
+    val text: Color, val muted: Color, val muted2: Color
+)
+
+private val MidnightPalette = AppPalette(
+    Color(0xFF090D18), Color(0xFF151C2C), Color(0xFF42D6B4),
+    Panel, PanelAlt, Tile,
+    AppText, AppMuted, AppMuted2
+)
+private val AmoledPalette = AppPalette(
+    Color.Black, Color(0xFF090909), Color(0xFF00D1FF),
+    Color(0xFF101010), Color(0xFF171717), Color(0xFF202020),
+    Color.White, Color(0xFFCCCCCC), Color(0xFF888888)
+)
+private val LightPalette = AppPalette(
+    Color(0xFFF3F5F8), Color.White, Color(0xFFB3261E),
+    Color(0xFFE8EDF3), Color(0xFFDCE4ED), Color(0xFFD3DCE8),
+    Color(0xFF17202B), Color(0xFF4F5B68), Color(0xFF65717E)
+)
+private val TurkeyPalette = AppPalette(
+    Color(0xFF18090C), Color(0xFF2A1015), Color(0xFFFF334B),
+    Color(0xFF35151C), Color(0xFF481923), Color(0xFF60212C),
+    Color.White, Color(0xFFE8C7CC), Color(0xFFBFA1A6)
+)
+private val LocalAppPalette = androidx.compose.runtime.staticCompositionLocalOf { MidnightPalette }
+private val Background: Color get() = LocalAppPalette.current.background
+private val SurfaceDark: Color get() = LocalAppPalette.current.surface
+private val Accent: Color get() = LocalAppPalette.current.accent
+private val Panel: Color get() = LocalAppPalette.current.panel
+private val PanelAlt: Color get() = LocalAppPalette.current.panelAlt
+private val Tile: Color get() = LocalAppPalette.current.tile
+private val AppText: Color get() = LocalAppPalette.current.text
+private val AppMuted: Color get() = LocalAppPalette.current.muted
+private val AppMuted2: Color get() = LocalAppPalette.current.muted2
+
+private fun paletteFor(theme: String): AppPalette = when (theme) {
+    "amoled" -> AmoledPalette
+    "light" -> LightPalette
+    "turkey" -> TurkeyPalette
+    else -> MidnightPalette
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -160,6 +200,11 @@ fun TurkiyeTvApp() {
     var loadingInfo by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(false) }
     var otherChannelsExpanded by remember { mutableStateOf(false) }
+    var selectedTheme by remember {
+        mutableStateOf(context.getSharedPreferences("turkiye_tv_settings", Context.MODE_PRIVATE)
+            .getString("theme", "midnight") ?: "midnight")
+    }
+    val appPalette = paletteFor(selectedTheme)
 
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -258,10 +303,15 @@ fun TurkiyeTvApp() {
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
+    androidx.compose.runtime.CompositionLocalProvider(LocalAppPalette provides appPalette) {
+    val appColors = if (selectedTheme == "light") lightColorScheme(
         background = Background, surface = SurfaceDark, primary = Accent,
-        onBackground = Color.White, onSurface = Color.White
-    )) {
+        onBackground = AppText, onSurface = AppText
+    ) else darkColorScheme(
+        background = Background, surface = SurfaceDark, primary = Accent,
+        onBackground = AppText, onSurface = AppText
+    )
+    MaterialTheme(colorScheme = appColors) {
         Scaffold(containerColor = Background) { padding ->
             if (selectedChannel != null) {
                 BackHandler(enabled = true) { selectedChannel = null }
@@ -274,7 +324,33 @@ fun TurkiyeTvApp() {
                 if (selectedChannel == null) {
                     Spacer(Modifier.height(12.dp))
                     Text("TÜRKİYE TV", color = Accent, fontSize = 17.sp, letterSpacing = 3.sp)
-                    Text("Televizyonun her yerde.", color = Color.White, fontSize = 27.sp)
+                    Text("Televizyonun her yerde.", color = AppText, fontSize = 27.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Text("GÖRÜNÜM TEMASI", color = AppMuted, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(6.dp))
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(listOf(
+                            "midnight" to "Gece Mavisi",
+                            "amoled" to "AMOLED Siyah",
+                            "light" to "Açık",
+                            "turkey" to "Türkiye"
+                        )) { item ->
+                            FilterChip(
+                                selected = selectedTheme == item.first,
+                                onClick = {
+                                    selectedTheme = item.first
+                                    context.getSharedPreferences("turkiye_tv_settings", Context.MODE_PRIVATE)
+                                        .edit().putString("theme", item.first).apply()
+                                },
+                                label = { Text(item.second, fontSize = 12.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Accent.copy(alpha = 0.22f),
+                                    selectedLabelColor = AppText,
+                                    labelColor = AppMuted
+                                )
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(14.dp))
                 }
 
