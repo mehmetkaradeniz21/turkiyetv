@@ -236,8 +236,8 @@ fun TurkiyeTvApp() {
     var newsItems by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
     var newsLoading by remember { mutableStateOf(false) }
     var newsError by remember { mutableStateOf<String?>(null) }
-    var newsExpanded by remember { mutableStateOf(false) }
-    var videosExpanded by remember { mutableStateOf(false) }
+    var newsExpanded by remember { mutableStateOf(true) }
+    var videosExpanded by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     var selectedTheme by remember {
         mutableStateOf(context.getSharedPreferences("turkiye_tv_settings", Context.MODE_PRIVATE)
@@ -411,6 +411,10 @@ fun TurkiyeTvApp() {
                                     Text("Türkiye TV", color = AppText, fontSize = 15.sp)
                                     Text("Canlı televizyon, hava durumu ve döviz bilgileri tek uygulamada.", color = AppMuted, fontSize = 11.sp)
                                     Text("Android 8.0 ve üzeri hedeflenir.", color = AppMuted2, fontSize = 10.sp)
+                                    Spacer(Modifier.height(8.dp))
+                                    Divider(color = AppMuted2.copy(alpha = 0.25f))
+                                    Text("Editör & Geliştirici", color = Accent, fontSize = 11.sp)
+                                    Text("Mehmet Reşit Karadeniz", color = AppText, fontSize = 14.sp)
                                 }
                                 "themes" -> androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     items(listOf("midnight" to "Gece Mavisi", "amoled" to "AMOLED Siyah", "light" to "Açık", "turkey" to "Türkiye")) { item ->
@@ -528,7 +532,7 @@ fun TurkiyeTvApp() {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
                         if (activeTab == "news") item {
                             NewsSection(
-                                news = newsItems, expanded = true, loading = newsLoading, error = newsError,
+                                news = newsItems, expanded = newsExpanded, loading = newsLoading, error = newsError,
                                 onToggle = { newsExpanded = !newsExpanded },
                                 onRefresh = {
                                     scope.launch {
@@ -542,7 +546,7 @@ fun TurkiyeTvApp() {
                         }
                         if (activeTab == "videos") item {
                             VideoSection(
-                                expanded = true, onToggle = { activeTab = "channels" },
+                                expanded = videosExpanded, onToggle = { videosExpanded = !videosExpanded },
                                 onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             )
                         }
@@ -557,15 +561,6 @@ fun TurkiyeTvApp() {
                             )
                         }
 
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Card(modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Panel),
-                        shape = RoundedCornerShape(14.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("TÜRKİYE TV", color = Accent, fontSize = 12.sp, letterSpacing = 2.sp)
-                            Text("Editör & Geliştirici · Mehmet Reşit Karadeniz", color = AppMuted, fontSize = 11.sp)
-                        }
                     }
                 }
             }
