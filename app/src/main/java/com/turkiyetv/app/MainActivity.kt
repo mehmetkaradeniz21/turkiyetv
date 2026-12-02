@@ -605,10 +605,6 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
 
 @Composable
 private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChannel: (Channel) -> Unit) {
-    var stripVisible by remember { mutableStateOf(true) }
-    LaunchedEffect(channel.id, stripVisible) {
-        if (stripVisible) { kotlinx.coroutines.delay(5000); stripVisible = false }
-    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
             channel.webUrl.isNotBlank() -> OfficialWebPlayer(channel.webUrl, Modifier.fillMaxSize())
@@ -617,31 +613,51 @@ private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChan
                 Text("Bu kanal için doğrulanmış yayın adresi bulunmuyor.", color = Color.White)
             }
         }
-        if (stripVisible) {
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC080D18)).padding(vertical = 8.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ChannelLogo(channel, 34.dp)
-                    Spacer(Modifier.width(9.dp))
-                    Text(channel.name, color = Color.White, fontSize = 13.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text("KANALLAR", color = Color.LightGray, fontSize = 10.sp)
-                }
-                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    items(channels, key = { it.id }) { item ->
-                        Column(Modifier.width(62.dp).background(if (item.id == channel.id) Color(0xFF254D5B) else Color(0x55333333), RoundedCornerShape(10.dp)).clickable { onSelectChannel(item); stripVisible = true }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            ChannelLogo(item, 38.dp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(item.name, color = Color.White, fontSize = 9.sp, maxLines = 1)
-                        }
+
+        // Smart TV tarzı kanal şeridi: video açıkken sürekli, yarı saydam görünür.
+        Column(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color(0x99080D18))
+                .padding(vertical = 8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ChannelLogo(channel, 30.dp)
+                Spacer(Modifier.width(9.dp))
+                Text(channel.name, color = Color.White, fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                Text("KANALLAR", color = Color.LightGray.copy(alpha = 0.8f), fontSize = 10.sp)
+            }
+            androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                items(channels, key = { it.id }) { item ->
+                    val selected = item.id == channel.id
+                    Column(
+                        Modifier.width(66.dp)
+                            .background(
+                                if (selected) Color(0xCC254D5B) else Color(0x44333333),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable { onSelectChannel(item) }
+                            .padding(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        ChannelLogo(item, 38.dp)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            item.name,
+                            color = if (selected) Color.White else Color.White.copy(alpha = 0.68f),
+                            fontSize = 9.sp,
+                            maxLines = 1
+                        )
                     }
                 }
             }
-        }
-        Box(Modifier.align(Alignment.TopEnd).padding(12.dp).background(Color(0x66000000), RoundedCornerShape(20.dp)).clickable { stripVisible = !stripVisible }.padding(horizontal = 12.dp, vertical = 7.dp)) {
-            Text(if (stripVisible) "Gizle" else "Kanallar", color = Color.White, fontSize = 11.sp)
-        }
-        if (!stripVisible) {
-            Box(Modifier.fillMaxSize().clickable { stripVisible = true })
         }
     }
 }
