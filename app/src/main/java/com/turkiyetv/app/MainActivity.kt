@@ -413,7 +413,7 @@ fun TurkiyeTvApp() {
                                 "about" -> Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                                     Text("Türkiye TV", color = AppText, fontSize = 15.sp)
                                     Text("Kanal rehberi, hava durumu ve döviz bilgileri tek uygulamada.", color = AppMuted, fontSize = 11.sp)
-                                    Text("Bağımsız uygulamadır; televizyon kuruluşlarıyla bağlantısı veya sponsorluğu yoktur. Kanal adları ve işaretleri ilgili hak sahiplerine aittir. Yayınlar, varsa, yayıncıların kendi resmî sayfalarında açılır.", color = AppMuted2, fontSize = 10.sp)
+                                    Text("Bağımsız kanal rehberidir; televizyon kuruluşlarıyla bağlantısı veya sponsorluğu yoktur. Kanal adları ilgili yayıncıları tanımlamak için kullanılır. Yayıncı logoları kullanılmaz; yayın sayfaları ilgili kuruluşların kendi sitelerinde açılır.", color = AppMuted2, fontSize = 10.sp)
                                     Text("Android 8.0 ve üzeri hedeflenir.", color = AppMuted2, fontSize = 10.sp)
                                     Spacer(Modifier.height(8.dp))
                                     Divider(color = AppMuted2.copy(alpha = 0.25f))
@@ -573,40 +573,17 @@ fun TurkiyeTvApp() {
 
 @Composable
 private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
-    val domain = when (channel.id) {
-        "trt1" -> "trt1.com.tr"
-        "trthaber" -> "trthaber.com"
-        "trtspor" -> "trtspor.com.tr"
-        "trtbelgesel" -> "trtbelgesel.com.tr"
-        "trt2" -> "trt2.com.tr"
-        "trtcocuk" -> "trtcocuk.net.tr"
-        "trtturk" -> "trtturk.com.tr"
-        "trtmuzik" -> "trtmuzik.net.tr"
-        "24tv" -> "tv24.com.tr"
-        "360" -> "tv360.com.tr"
-        "ahaber" -> "ahaber.com.tr"
-        "ntv" -> "ntv.com.tr"
-        "haberturk" -> "haberturk.com"
-        "halktv" -> "halktv.com.tr"
-        "sozcu" -> "szctv.com.tr"
-        "tgrthaber" -> "tgrthaber.com"
-        "bloomberght" -> "bloomberght.com"
-        else -> "google.com"
-    }
+    // Yayıncı logoları için yazılı kullanım izni doğrulanmadığından marka görseli indirilmez.
+    // Kanalı ayırt etmek için kanal adından üretilen metin rozeti gösterilir.
     Box(
         Modifier.size(size).background(Color(0xFF202B3C), RoundedCornerShape(12.dp)).padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
-        SubcomposeAsyncImage(
-            model = "https://www.google.com/s2/favicons?domain=$domain&sz=128",
-            contentDescription = channel.name,
-            modifier = Modifier.fillMaxSize(),
-            loading = {
-                Text(channel.name.take(2).uppercase(), color = Color.White, fontSize = 12.sp)
-            },
-            error = {
-                Text(channel.name.take(2).uppercase(), color = Color.White, fontSize = 12.sp)
-            }
+        Text(
+            channel.name.replace(" ", "").take(3).uppercase(Locale("tr", "TR")),
+            color = Color.White,
+            fontSize = if (size < 40.dp) 9.sp else 12.sp,
+            maxLines = 1
         )
     }
 }
