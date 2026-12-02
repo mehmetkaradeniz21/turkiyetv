@@ -4,7 +4,8 @@ data class Channel(
     val id: String,
     val name: String,
     val category: String,
-    val streamUrl: String
+    val streamUrl: String,
+    val webUrl: String = ""
 )
 
 // Ana ekranda görünen TRT kanalları.
@@ -27,7 +28,8 @@ val otherChannels = listOf(
     Channel("ahaber", "A Haber", "Haber", "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_720p.m3u8"),
     Channel("ntv", "NTV", "Haber", "https://dogus.daioncdn.net/ntv/ntv_720p.m3u8"),
     Channel("haberturk", "Habertürk", "Haber", "https://ciner.daioncdn.net/haberturktv/haberturktv_720p.m3u8"),
-    Channel("halktv", "Halk TV", "Haber", "https://halktv-live.daioncdn.net/halktv/halktv_720p.m3u8"),
+    Channel("halktv", "Halk TV", "Haber", "", "https://halktv.com.tr/canli-yayin"),
+    Channel("sozcu", "Sözcü TV", "Haber", "", "https://www.szctv.com.tr/canli-yayin-izle"),
     Channel("tgrthaber", "TGRT Haber", "Haber", "https://canli.tgrthaber.com/tgrt.m3u8"),
     Channel("bloomberght", "Bloomberg HT", "Haber", "https://ciner.daioncdn.net/bloomberght/bloomberght_720p.m3u8")
 )
