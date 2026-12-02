@@ -2,6 +2,8 @@ package com.turkiyetv.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
 import android.view.View
@@ -116,6 +118,27 @@ private data class WeatherInfo(
 )
 
 private data class FxRate(val code: String, val buying: String, val selling: String)
+private data class NewsItem(val title: String, val link: String, val published: String)
+private data class VideoChannel(val name: String, val description: String, val url: String)
+
+private val officialVideoChannels = listOf(
+    VideoChannel("TRT Haber", "Resmî haber kanalı", "https://www.youtube.com/@trthaber/videos"),
+    VideoChannel("CNN TÜRK", "Resmî haber kanalı", "https://www.youtube.com/@cnnturk/videos"),
+    VideoChannel("Anadolu Ajansı", "Resmî haber ajansı kanalı", "https://www.youtube.com/@anadoluajansi/videos")
+)
+
+private suspend fun loadTurkeyNews(): List<NewsItem> = withContext(Dispatchers.IO) {
+    val xml = httpGet("https://www.trthaber.com/turkiye_articles.rss")
+    val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
+    val nodes = document.getElementsByTagName("item")
+    (0 until minOf(nodes.length, 20)).mapNotNull { index ->
+        val item = nodes.item(index) as? Element ?: return@mapNotNull null
+        fun tag(name: String) = item.getElementsByTagName(name).item(0)?.textContent?.trim().orEmpty()
+        val title = tag("title")
+        val link = tag("link")
+        if (title.isBlank() || !link.startsWith("https://")) null else NewsItem(title, link, tag("pubDate"))
+    }
+}
 private data class IpLocation(val latitude: Double, val longitude: Double, val city: String)
 
 private suspend fun loadIpLocation(): IpLocation = withContext(Dispatchers.IO) {
@@ -209,6 +232,11 @@ fun TurkiyeTvApp() {
     var otherChannelsExpanded by remember { mutableStateOf(false) }
     var menuSection by remember { mutableStateOf("none") }
     var lastUpdated by remember { mutableStateOf("") }
+    var newsItems by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
+    var newsLoading by remember { mutableStateOf(false) }
+    var newsError by remember { mutableStateOf<String?>(null) }
+    var newsExpanded by remember { mutableStateOf(false) }
+    var videosExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var selectedTheme by remember {
         mutableStateOf(context.getSharedPreferences("turkiye_tv_settings", Context.MODE_PRIVATE)
@@ -275,6 +303,10 @@ fun TurkiyeTvApp() {
     }
 
     LaunchedEffect(Unit) {
+        newsLoading = true
+        try { newsItems = loadTurkeyNews(); newsError = null }
+        catch (_: Exception) { newsError = "Haberler şu anda alınamadı." }
+        finally { newsLoading = false }
         try {
             val result = loadRates()
             rates = result.first
@@ -474,6 +506,26 @@ fun TurkiyeTvApp() {
                     }
                     Spacer(Modifier.height(8.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
+                        item {
+                            NewsSection(
+                                news = newsItems, expanded = newsExpanded, loading = newsLoading, error = newsError,
+                                onToggle = { newsExpanded = !newsExpanded },
+                                onRefresh = {
+                                    scope.launch {
+                                        newsLoading = true; newsError = null
+                                        try { newsItems = loadTurkeyNews() } catch (_: Exception) { newsError = "Haberler yenilenemedi." }
+                                        finally { newsLoading = false }
+                                    }
+                                },
+                                onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                            )
+                        }
+                        item {
+                            VideoSection(
+                                expanded = videosExpanded, onToggle = { videosExpanded = !videosExpanded },
+                                onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                            )
+                        }
                         items(visibleChannels) { channel ->
                             ChannelCard(
                                 channel = channel,
@@ -533,6 +585,72 @@ fun TurkiyeTvApp() {
     }
 }
 
+
+@Composable
+private fun NewsSection(
+    news: List<NewsItem>, expanded: Boolean, loading: Boolean, error: String?,
+    onToggle: () -> Unit, onRefresh: () -> Unit, onOpen: (String) -> Unit
+) {
+    Card(colors = CardDefaults.cardColors(containerColor = PanelAlt), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clickable(onClick = onToggle)) {
+                    Text("TÜRKİYE'DEN SON DAKİKA", color = AppText, fontSize = 15.sp)
+                    Text("TRT Haber · Türkiye gündemi · ${news.size} haber", color = AppMuted2, fontSize = 10.sp)
+                }
+                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Haberleri yenile", tint = Accent, modifier = Modifier.size(17.dp))
+                }
+                TextButton(onClick = onToggle, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Text(if (expanded) "Gizle ▲" else "Göster ▼", color = Accent, fontSize = 11.sp)
+                }
+            }
+            if (expanded) {
+                if (error != null) Text(error, color = Color(0xFFFFB86B), fontSize = 11.sp)
+                if (!loading && news.isEmpty() && error == null) Text("Henüz haber bulunamadı.", color = AppMuted, fontSize = 11.sp)
+                news.take(8).forEach { item ->
+                    Divider(color = AppMuted2.copy(alpha = 0.2f))
+                    Column(Modifier.fillMaxWidth().clickable { onOpen(item.link) }.padding(vertical = 8.dp)) {
+                        Text(item.title, color = AppText, fontSize = 13.sp, maxLines = 2)
+                        Text(item.published, color = AppMuted2, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoSection(expanded: Boolean, onToggle: () -> Unit, onOpen: (String) -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = PanelAlt), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clickable(onClick = onToggle)) {
+                    Text("RESMÎ HABER KANALLARININ VİDEOLARI", color = AppText, fontSize = 14.sp)
+                    Text("YouTube · Doğrulanmış yayıncı kanalları", color = AppMuted2, fontSize = 10.sp)
+                }
+                TextButton(onClick = onToggle, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Text(if (expanded) "Gizle ▲" else "Göster ▼", color = Accent, fontSize = 11.sp)
+                }
+            }
+            if (expanded) {
+                officialVideoChannels.forEach { channel ->
+                    Divider(color = AppMuted2.copy(alpha = 0.2f))
+                    Row(Modifier.fillMaxWidth().clickable { onOpen(channel.url) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Accent, modifier = Modifier.size(25.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = AppText, fontSize = 13.sp)
+                            Text(channel.description, color = AppMuted2, fontSize = 10.sp)
+                        }
+                        Text("Videoları aç ↗", color = Accent, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ChannelCard(
