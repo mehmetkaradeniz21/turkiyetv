@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -591,11 +592,20 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
         "bloomberght" -> "bloomberght.com"
         else -> "google.com"
     }
-    Box(Modifier.size(size).background(Color.White, RoundedCornerShape(12.dp)).padding(5.dp), contentAlignment = Alignment.Center) {
-        AsyncImage(
+    Box(
+        Modifier.size(size).background(Color(0xFF202B3C), RoundedCornerShape(12.dp)).padding(4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        SubcomposeAsyncImage(
             model = "https://www.google.com/s2/favicons?domain=$domain&sz=128",
             contentDescription = channel.name,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            loading = {
+                Text(channel.name.take(2).uppercase(), color = Color.White, fontSize = 12.sp)
+            },
+            error = {
+                Text(channel.name.take(2).uppercase(), color = Color.White, fontSize = 12.sp)
+            }
         )
     }
 }
@@ -756,12 +766,7 @@ private fun ChannelCard(
             Modifier.fillMaxWidth().heightIn(min = 78.dp).padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier.size(58.dp).background(Tile, RoundedCornerShape(15.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(channel.name.take(2), color = Accent, fontSize = 19.sp)
-            }
+            ChannelLogo(channel, 58.dp)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(channel.name, color = AppText, fontSize = 18.sp)
