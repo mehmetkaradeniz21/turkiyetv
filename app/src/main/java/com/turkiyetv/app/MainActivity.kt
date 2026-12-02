@@ -231,7 +231,6 @@ fun TurkiyeTvApp() {
     var infoError by remember { mutableStateOf<String?>(null) }
     var loadingInfo by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(false) }
-    var otherChannelsExpanded by remember { mutableStateOf(false) }
     var menuSection by remember { mutableStateOf("none") }
     var lastUpdated by remember { mutableStateOf("") }
     var newsItems by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
@@ -333,8 +332,7 @@ fun TurkiyeTvApp() {
         (selectedCategory == "Tümü" || it.category == selectedCategory) &&
             it.name.contains(search, ignoreCase = true)
     }
-    val visibleChannels = starterChannels.filter(channelFilter)
-    val visibleOtherChannels = otherChannels.filter(channelFilter)
+    val visibleChannels = (starterChannels + otherChannels).distinctBy { it.id }.filter(channelFilter)
 
     LaunchedEffect(selectedChannel, isPlayerFullscreen) {
         val window = activity?.window ?: return@LaunchedEffect
@@ -383,14 +381,34 @@ fun TurkiyeTvApp() {
                     Spacer(Modifier.height(10.dp))
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                listOf("about" to "Hakkında", "themes" to "Temalar", "settings" to "Ayarlar").forEach { item ->
-                                    TextButton(onClick = { menuSection = if (menuSection == item.first) "none" else item.first }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) {
-                                        Text((if (menuSection == item.first) "● " else "") + item.second, color = if (menuSection == item.first) Accent else AppText, fontSize = 12.sp, maxLines = 1)
+                            androidx.compose.foundation.lazy.LazyRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                items(listOf(
+                                    "info" to "Güncel Bilgiler",
+                                    "news" to "Son Dakika",
+                                    "videos" to "Haber Videoları",
+                                    "about" to "Hakkında",
+                                    "themes" to "Temalar"
+                                )) { item ->
+                                    TextButton(
+                                        onClick = {
+                                            menuSection = item.first
+                                            infoExpanded = item.first == "info"
+                                            newsExpanded = item.first == "news"
+                                            videosExpanded = item.first == "videos"
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 7.dp)
+                                    ) {
+                                        Text(item.second, color = if (menuSection == item.first) Accent else AppText, fontSize = 11.sp, maxLines = 1)
                                     }
                                 }
                             }
                             when (menuSection) {
+                                "info" -> Text("Hava durumu ve döviz bilgileri aşağıdaki panelde gösterilir.", color = AppMuted, fontSize = 11.sp)
+                                "news" -> Text("Türkiye gündemindeki son haberler aşağıdaki Son Dakika kartında.", color = AppMuted, fontSize = 11.sp)
+                                "videos" -> Text("Resmî haber kanallarının video sayfalarına aşağıdaki karttan ulaşabilirsiniz.", color = AppMuted, fontSize = 11.sp)
                                 "about" -> Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                                     Text("Türkiye TV", color = AppText, fontSize = 15.sp)
                                     Text("Canlı televizyon, hava durumu ve döviz bilgileri tek uygulamada.", color = AppMuted, fontSize = 11.sp)
@@ -502,7 +520,7 @@ fun TurkiyeTvApp() {
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("TRT Kanalları", color = AppText, fontSize = 19.sp)
+                        Text("Tüm Kanallar", color = AppText, fontSize = 19.sp)
                         Spacer(Modifier.weight(1f))
                         Text("${visibleChannels.size} kanal", color = AppMuted2, fontSize = 12.sp)
                     }
@@ -538,38 +556,7 @@ fun TurkiyeTvApp() {
                                 }
                             )
                         }
-                        if (visibleOtherChannels.isNotEmpty()) {
-                            item {
-                                Card(
-                                    Modifier.fillMaxWidth().clickable { otherChannelsExpanded = !otherChannelsExpanded },
-                                    colors = CardDefaults.cardColors(containerColor = PanelAlt),
-                                    shape = RoundedCornerShape(16.dp)
-                                ) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text("Diğer Kanallar", color = AppText, fontSize = 17.sp)
-                                            Text("${visibleOtherChannels.size} ek kanal", color = AppMuted2, fontSize = 12.sp)
-                                        }
-                                        Text(if (otherChannelsExpanded) "Gizle ▲" else "Göster ▼", color = Accent, fontSize = 13.sp)
-                                    }
-                                }
-                            }
-                            if (otherChannelsExpanded) {
-                                items(visibleOtherChannels) { channel ->
-                                    ChannelCard(
-                                        channel = channel,
-                                        favorite = channel.id in favorites,
-                                        onSelect = { selectedChannel = channel; isPlayerFullscreen = true },
-                                        onFavorite = {
-                                            favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id
-                                        }
-                                    )
-                                }
-                            }
-                        }
+
                     }
                     Spacer(Modifier.height(8.dp))
                     Card(modifier = Modifier.fillMaxWidth(),
