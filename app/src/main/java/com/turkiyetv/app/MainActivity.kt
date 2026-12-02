@@ -231,7 +231,7 @@ fun TurkiyeTvApp() {
     var infoError by remember { mutableStateOf<String?>(null) }
     var loadingInfo by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(false) }
-    var menuSection by remember { mutableStateOf("none") }
+    var activeTab by remember { mutableStateOf("channels") }
     var lastUpdated by remember { mutableStateOf("") }
     var newsItems by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
     var newsLoading by remember { mutableStateOf(false) }
@@ -386,6 +386,7 @@ fun TurkiyeTvApp() {
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 items(listOf(
+                                    "channels" to "Kanallar",
                                     "info" to "Güncel Bilgiler",
                                     "news" to "Son Dakika",
                                     "videos" to "Haber Videoları",
@@ -394,18 +395,15 @@ fun TurkiyeTvApp() {
                                 )) { item ->
                                     TextButton(
                                         onClick = {
-                                            menuSection = item.first
-                                            infoExpanded = item.first == "info"
-                                            newsExpanded = item.first == "news"
-                                            videosExpanded = item.first == "videos"
+                                            activeTab = item.first
                                         },
                                         contentPadding = PaddingValues(horizontal = 7.dp)
                                     ) {
-                                        Text(item.second, color = if (menuSection == item.first) Accent else AppText, fontSize = 11.sp, maxLines = 1)
+                                        Text(item.second, color = if (activeTab == item.first) Accent else AppText, fontSize = 11.sp, maxLines = 1)
                                     }
                                 }
                             }
-                            when (menuSection) {
+                            when (activeTab) {
                                 "info" -> Text("Hava durumu ve döviz bilgileri aşağıdaki panelde gösterilir.", color = AppMuted, fontSize = 11.sp)
                                 "news" -> Text("Türkiye gündemindeki son haberler aşağıdaki Son Dakika kartında.", color = AppMuted, fontSize = 11.sp)
                                 "videos" -> Text("Resmî haber kanallarının video sayfalarına aşağıdaki karttan ulaşabilirsiniz.", color = AppMuted, fontSize = 11.sp)
@@ -453,7 +451,7 @@ fun TurkiyeTvApp() {
                     Spacer(Modifier.height(10.dp))
                 }
 
-                if (selectedChannel == null) {
+                if (selectedChannel == null && activeTab == "info") {
                     InfoDashboard(
                         cityName = cityName, weather = weather, rates = rates,
                         rateDate = rateDate, loading = loadingInfo, error = infoError,
@@ -488,6 +486,8 @@ fun TurkiyeTvApp() {
                         },
                         hasLocationPermission = hasLocationPermission
                     )
+                }
+                if (selectedChannel == null && activeTab == "channels") {
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = search, onValueChange = { search = it },
@@ -519,14 +519,14 @@ fun TurkiyeTvApp() {
                         }
                     }
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (activeTab == "channels") Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Tüm Kanallar", color = AppText, fontSize = 19.sp)
                         Spacer(Modifier.weight(1f))
                         Text("${visibleChannels.size} kanal", color = AppMuted2, fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(8.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f)) {
-                        item {
+                        if (activeTab == "news") item {
                             NewsSection(
                                 news = newsItems, expanded = newsExpanded, loading = newsLoading, error = newsError,
                                 onToggle = { newsExpanded = !newsExpanded },
@@ -540,13 +540,13 @@ fun TurkiyeTvApp() {
                                 onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             )
                         }
-                        item {
+                        if (activeTab == "videos") item {
                             VideoSection(
                                 expanded = videosExpanded, onToggle = { videosExpanded = !videosExpanded },
                                 onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             )
                         }
-                        items(visibleChannels) { channel ->
+                        if (activeTab == "channels") items(visibleChannels) { channel ->
                             ChannelCard(
                                 channel = channel,
                                 favorite = channel.id in favorites,
