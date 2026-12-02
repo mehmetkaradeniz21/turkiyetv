@@ -116,6 +116,13 @@ private data class WeatherInfo(
 )
 
 private data class FxRate(val code: String, val buying: String, val selling: String)
+private data class IpLocation(val latitude: Double, val longitude: Double, val city: String)
+
+private suspend fun loadIpLocation(): IpLocation = withContext(Dispatchers.IO) {
+    val json = JSONObject(httpGet("https://ipwho.is/?fields=success,city,latitude,longitude"))
+    if (!json.optBoolean("success", false)) error("IP konumu alınamadı")
+    IpLocation(json.getDouble("latitude"), json.getDouble("longitude"), json.optString("city").ifBlank { "Yaklaşık konum" })
+}
 
 private fun httpGet(url: String): String {
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -252,14 +259,15 @@ fun TurkiyeTvApp() {
         infoError = null
         try {
             weather = loadWeather(loc.latitude, loc.longitude)
+            lastUpdated = SimpleDateFormat("HH:mm", Locale("tr", "TR")).format(Date())
             cityName = withContext(Dispatchers.IO) {
                 try {
                     @Suppress("DEPRECATION")
                     android.location.Geocoder(context, Locale("tr", "TR"))
                         .getFromLocation(loc.latitude, loc.longitude, 1)
                         ?.firstOrNull()?.locality
-                        ?: "Bulunduğunuz konum"
-                } catch (_: Exception) { "Bulunduğunuz konum" }
+                        ?: cityName
+                } catch (_: Exception) { cityName }
             }
         } catch (_: Exception) {
             infoError = "Hava durumu alınamadı. İnternet bağlantınızı kontrol edin."
@@ -271,8 +279,18 @@ fun TurkiyeTvApp() {
             val result = loadRates()
             rates = result.first
             rateDate = result.second
+            lastUpdated = SimpleDateFormat("HH:mm", Locale("tr", "TR")).format(Date())
         } catch (_: Exception) {
             infoError = "Kur bilgileri şu anda alınamadı."
+        }
+        if (!hasLocationPermission && location == null) {
+            try {
+                val ip = loadIpLocation()
+                cityName = "\${ip.city} (yaklaşık)"
+                location = Location("ip").apply { latitude = ip.latitude; longitude = ip.longitude }
+            } catch (_: Exception) {
+                if (cityName == "Konum bekleniyor") cityName = "Konum bulunamadı"
+            }
         }
     }
 
@@ -363,8 +381,14 @@ fun TurkiyeTvApp() {
                                                 val result = loadRates()
                                                 rates = result.first
                                                 rateDate = result.second
-                                                val loc = location ?: Location("fallback").apply { latitude = 37.91; longitude = 40.23 }
-                                                weather = loadWeather(loc.latitude, loc.longitude)
+                                                var loc = location
+                                                if (loc == null) {
+                                                    val ip = loadIpLocation()
+                                                    cityName = "\${ip.city} (yaklaşık)"
+                                                    loc = Location("ip").apply { latitude = ip.latitude; longitude = ip.longitude }
+                                                    location = loc
+                                                }
+                                                if (loc != null) weather = loadWeather(loc.latitude, loc.longitude)
                                                 lastUpdated = SimpleDateFormat("HH:mm", Locale("tr", "TR")).format(Date())
                                             } catch (_: Exception) { infoError = "Güncel bilgiler alınamadı. İnternet bağlantısını kontrol edin." }
                                             finally { loadingInfo = false }
