@@ -412,7 +412,8 @@ fun TurkiyeTvApp() {
                                 "videos" -> Text("Resmî haber kanallarının video sayfalarına aşağıdaki karttan ulaşabilirsiniz.", color = AppMuted, fontSize = 11.sp)
                                 "about" -> Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                                     Text("Türkiye TV", color = AppText, fontSize = 15.sp)
-                                    Text("Canlı televizyon, hava durumu ve döviz bilgileri tek uygulamada.", color = AppMuted, fontSize = 11.sp)
+                                    Text("Kanal rehberi, hava durumu ve döviz bilgileri tek uygulamada.", color = AppMuted, fontSize = 11.sp)
+                                    Text("Bağımsız uygulamadır; televizyon kuruluşlarıyla bağlantısı veya sponsorluğu yoktur. Kanal adları ve işaretleri ilgili hak sahiplerine aittir. Yayınlar, varsa, yayıncıların kendi resmî sayfalarında açılır.", color = AppMuted2, fontSize = 10.sp)
                                     Text("Android 8.0 ve üzeri hedeflenir.", color = AppMuted2, fontSize = 10.sp)
                                     Spacer(Modifier.height(8.dp))
                                     Divider(color = AppMuted2.copy(alpha = 0.25f))
