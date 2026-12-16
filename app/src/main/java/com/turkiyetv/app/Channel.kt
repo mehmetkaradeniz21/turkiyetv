@@ -19,10 +19,10 @@ val starterChannels = listOf(
 )
 
 val otherChannels = listOf(
-    Channel("trt2", "TRT 2", "Belgesel", ""),
-    Channel("trtcocuk", "TRT Çocuk", "Ulusal", ""),
-    Channel("trtturk", "TRT Türk", "Ulusal", ""),
-    Channel("trtmuzik", "TRT Müzik", "Belgesel", ""),
+    Channel("trt2", "TRT 2", "Belgesel", "https://tv-trt2.medya.trt.com.tr/master.m3u8"),
+    Channel("trtcocuk", "TRT Çocuk", "Ulusal", "https://tv-trtcocuk.live.trt.com.tr/master_720.m3u8"),
+    Channel("trtturk", "TRT Türk", "Ulusal", "https://tv-trtturk.medya.trt.com.tr/master.m3u8"),
+    Channel("trtmuzik", "TRT Müzik", "Belgesel", "https://tv-trtmuzik.medya.trt.com.tr/master.m3u8"),
     Channel("24tv", "24 TV", "Haber", ""),
     Channel("360", "360", "Ulusal", ""),
     Channel("ahaber", "A Haber", "Haber", ""),
