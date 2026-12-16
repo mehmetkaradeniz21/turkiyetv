@@ -667,11 +667,28 @@ private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChan
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        when {
-            channel.webUrl.isNotBlank() -> OfficialWebPlayer(channel.webUrl, Modifier.fillMaxSize())
-            channel.streamUrl.isNotBlank() -> StreamPlayer(channel.streamUrl, Modifier.fillMaxSize())
-            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Bu kanal için doğrulanmış yayın adresi bulunmuyor.", color = Color.White)
+        // Kanal web sitelerini oynatıcı içinde açma. Yalnızca doğrudan video akışını oynat.
+        if (channel.streamUrl.isNotBlank()) {
+            StreamPlayer(channel.streamUrl, Modifier.fillMaxSize())
+        } else {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.PlayCircle,
+                        contentDescription = null,
+                        tint = Color.LightGray,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(channel.name, color = Color.White, fontSize = 18.sp)
+                    Text(
+                        "Bu kanalın doğrulanmış doğrudan yayın bağlantısı henüz yok.\nWeb sitesi açılmadı.",
+                        color = Color.LightGray,
+                        fontSize = 13.sp
+                    )
+                }
             }
         }
 
