@@ -407,7 +407,7 @@ fun TurkiyeTvApp() {
                                     "info" to "Güncel Bilgiler",
                                     "news" to "Son Dakika",
                                     "videos" to "Haber Videoları",
-                                    "free" to "Ücretsiz İzle",
+                                    "film" to "Film & Dizi",
                                     "about" to "Hakkında",
                                     "themes" to "Temalar"
                                 )) { item ->
@@ -425,7 +425,7 @@ fun TurkiyeTvApp() {
                                 "info" -> Text("Hava durumu ve döviz bilgileri aşağıdaki panelde gösterilir.", color = AppMuted, fontSize = 11.sp)
                                 "news" -> Text("Türkiye gündemindeki son haberler aşağıdaki Son Dakika kartında.", color = AppMuted, fontSize = 11.sp)
                                 "videos" -> Text("Resmî haber kanallarının video sayfalarına aşağıdaki karttan ulaşabilirsiniz.", color = AppMuted, fontSize = 11.sp)
-                                "free" -> Text("Ücretsiz veya ücretsiz içerik sunan resmî platformlar. Bazı kataloglar üyelik ya da reklam içerebilir.", color = AppMuted, fontSize = 11.sp)
+                                "film" -> Text("Ücretsiz film ve dizileri keşfet; Netflix ve Prime Video gibi abonelikli platformları da buradan aç.", color = AppMuted, fontSize = 11.sp)
                                 "about" -> Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                                     Text("Türkiye TV", color = AppText, fontSize = 15.sp)
                                     Text("Kanal rehberi, hava durumu ve döviz bilgileri tek uygulamada.", color = AppMuted, fontSize = 11.sp)
@@ -567,9 +567,16 @@ fun TurkiyeTvApp() {
                                 onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             )
                         }
-                        if (activeTab == "free") item {
-                            FreeWatchSection(
-                                onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        if (activeTab == "film") item {
+                            FilmDiziSection(
+                                onOpen = { packageName, url ->
+                                    val appIntent = packageName?.let { context.packageManager.getLaunchIntentForPackage(it) }
+                                    if (appIntent != null) {
+                                        context.startActivity(appIntent)
+                                    } else {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }
+                                }
                             )
                         }
                         if (activeTab == "channels" || activeTab == "favorites") {
@@ -756,28 +763,48 @@ private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChan
 }
 
 @Composable
-private fun FreeWatchSection(onOpen: (String) -> Unit) {
-    data class FreePlatform(
+private fun FilmDiziSection(onOpen: (String?, String) -> Unit) {
+    data class FilmPlatform(
         val name: String,
         val description: String,
         val access: String,
         val url: String,
-        val free: Boolean
+        val free: Boolean,
+        val packageName: String? = null
     )
+    var selectedFilter by remember { mutableStateOf("Tümü") }
     val platforms = listOf(
-        FreePlatform("puhutv", "Yerli dizi, film ve program arşivi.", "Ücretsiz · Üyelik zorunlu değil", "https://puhutv.com/", true),
-        FreePlatform("tabii", "TRT yapımları ve canlı TRT kanalları; ücretsiz içerikler mevcut.", "Ücretsiz içerik + Premium seçenek", "https://www.tabii.com/", true),
-        FreePlatform("YouTube", "Yapımcı ve televizyon kanallarının resmî hesaplarındaki tam bölümler, filmler ve belgeseller.", "Ücretsiz içerikler · Reklamlı olabilir", "https://www.youtube.com/", true),
-        FreePlatform("Prime Video", "Yalnızca platformda ücretsiz veya reklam destekli olarak işaretlenen içerikler.", "Bazı içerikler ücretsiz · Katalog değişebilir", "https://www.primevideo.com/", true),
-        FreePlatform("Netflix", "Netflix içerikleri abonelik gerektirir; ücretsiz izleme platformu değildir.", "Ücretli abonelik", "https://www.netflix.com/tr/", false)
+        FilmPlatform("puhutv", "Yerli dizi, film ve program arşivi.", "Ücretsiz içerikler · Reklam/üyelik koşulları değişebilir", "https://puhutv.com/", true),
+        FilmPlatform("tabii", "TRT yapımları, diziler, filmler ve belgeseller.", "Ücretsiz içerikler + Premium seçenek", "https://www.tabii.com/", true),
+        FilmPlatform("YouTube", "Yapımcıların ve televizyon kanallarının resmî film ve dizi yayınları.", "Ücretsiz içerikler · Reklamlı olabilir", "https://www.youtube.com/", true),
+        FilmPlatform("TRT İzle", "TRT arşivi, programlar ve seçili film/dizi içerikleri.", "Ücretsiz içerikler", "https://www.trtizle.com/", true),
+        FilmPlatform("Prime Video", "Film, dizi ve platform kataloğu.", "Abonelik veya içerik bazlı ücret gerekebilir", "https://www.primevideo.com/", false, "com.amazon.avod.thirdpartyclient"),
+        FilmPlatform("Netflix", "Dizi, film ve belgesel kataloğu.", "Ücretli abonelik gerekir", "https://www.netflix.com/tr/", false, "com.netflix.mediaclient"),
+        FilmPlatform("Kanal D", "Kanal D dizilerinin resmî bölüm ve arşiv sayfaları.", "Ücretsiz yayınlanan içerikler", "https://www.kanald.com.tr/", true),
+        FilmPlatform("atv", "atv dizilerinin resmî bölüm ve arşiv sayfaları.", "Ücretsiz yayınlanan içerikler", "https://www.atv.com.tr/", true)
     )
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("ÜCRETSİZ VE YASAL İÇERİKLER", color = Accent, fontSize = 11.sp, letterSpacing = 1.sp)
-        platforms.forEach { platform ->
+    val visiblePlatforms = platforms.filter {
+        when (selectedFilter) {
+            "Ücretsiz" -> it.free
+            "Abonelikli" -> !it.free
+            else -> true
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("FİLM & DİZİ KEŞFET", color = Accent, fontSize = 11.sp, letterSpacing = 1.sp)
+        Text("Ücretsiz içerikleri keşfet veya üye olduğun platformu aç.", color = AppMuted, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("Tümü", "Ücretsiz", "Abonelikli").forEach { filter ->
+                FilterChip(
+                    selected = selectedFilter == filter,
+                    onClick = { selectedFilter = filter },
+                    label = { Text(filter, fontSize = 11.sp) }
+                )
+            }
+        }
+        visiblePlatforms.forEach { platform ->
             Card(
-                modifier = Modifier.fillMaxWidth().then(
-                    if (platform.free) Modifier.clickable { onOpen(platform.url) } else Modifier
-                ),
+                modifier = Modifier.fillMaxWidth().clickable { onOpen(platform.packageName, platform.url) },
                 colors = CardDefaults.cardColors(containerColor = SurfaceDark),
                 shape = RoundedCornerShape(15.dp)
             ) {
@@ -786,20 +813,16 @@ private fun FreeWatchSection(onOpen: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(platform.name, color = AppText, fontSize = 16.sp)
+                        Text(platform.name, color = AppText, fontSize = 17.sp)
                         Text(platform.description, color = AppMuted, fontSize = 11.sp)
                         Text(platform.access, color = if (platform.free) Accent else AppMuted2, fontSize = 10.sp)
                     }
-                    if (platform.free) {
-                        Text("AÇ  ↗", color = Accent, fontSize = 11.sp)
-                    } else {
-                        Text("ÜCRETLİ", color = AppMuted2, fontSize = 10.sp)
-                    }
+                    Text("AÇ  ↗", color = Accent, fontSize = 11.sp)
                 }
             }
         }
         Text(
-            "Not: Uygulama içerikleri barındırmaz veya ücretli üyelikleri aşmaz. Her platform kendi hesabını, uygulamasını ve erişim koşullarını uygular.",
+            "Bilgi: Ücretsiz etiketi platformun ücretsiz içerik sunabildiğini belirtir; her film veya dizi ücretsiz olmayabilir. Netflix ve Prime Video, yüklüyse resmî uygulamalarında açılır; değilse resmî sitelerine yönlendirilir. İçerikler uygulamamızda barındırılmaz.",
             color = AppMuted2,
             fontSize = 10.sp
         )
