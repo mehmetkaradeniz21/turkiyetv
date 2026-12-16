@@ -681,12 +681,9 @@ private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChan
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        // Önce doğrudan video akışını dene; yoksa yayıncının resmî sayfasına geç.
+        // Yalnızca doğrudan video akışını oynat; hiçbir kanalda web sitesi açma.
         if (channel.streamUrl.isNotBlank()) {
             StreamPlayer(channel.streamUrl, Modifier.fillMaxSize())
-        } else if (channel.webUrl.isNotBlank()) {
-            // Doğrudan akış yoksa yalnızca Channel.kt içinde tanımlanan resmî yayıncı sayfasını aç.
-            OfficialWebPlayer(channel.webUrl, Modifier.fillMaxSize())
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(
@@ -701,7 +698,7 @@ private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChan
                     )
                     Text(channel.name, color = Color.White, fontSize = 18.sp)
                     Text(
-                        "Bu kanal için henüz resmî yayın sayfası tanımlanmamış.",
+                        "Bu kanalın doğrulanmış doğrudan video yayını henüz bulunmuyor.",
                         color = Color.LightGray,
                         fontSize = 13.sp
                     )
