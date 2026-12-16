@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -633,7 +634,7 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
         else -> channel.name.take(2).uppercase(Locale("tr", "TR"))
     }
     Box(
-        Modifier.size(size).background(Color(0xFF202B3C), RoundedCornerShape(12.dp)).padding(4.dp),
+        Modifier.size(size).background(Color(0xFF202B3C), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (domain != null) {
@@ -641,6 +642,7 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
                 model = "https://www.google.com/s2/favicons?domain=$domain&sz=128",
                 contentDescription = channel.name,
                 modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds,
                 loading = {
                     Text(mark, color = Color.White, fontSize = if (size < 40.dp) 9.sp else 12.sp, maxLines = 1)
                 },
