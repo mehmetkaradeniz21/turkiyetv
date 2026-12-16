@@ -591,8 +591,27 @@ fun TurkiyeTvApp() {
 
 @Composable
 private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
-    // Yayıncı logoları için yazılı kullanım izni doğrulanmadığından marka görseli indirilmez.
-    // Kanalı ayırt etmek için kanal adından üretilen metin rozeti gösterilir.
+    // Kanal sitelerinin favicon görsellerini göster; yüklenemezse görünür metin rozeti kullan.
+    val domain = when (channel.id) {
+        "trt1" -> "trt1.com.tr"
+        "trthaber" -> "trthaber.com"
+        "trtspor" -> "trtspor.com.tr"
+        "trtbelgesel" -> "trtbelgesel.com.tr"
+        "trt2" -> "trt2.com.tr"
+        "trtcocuk" -> "trtcocuk.net.tr"
+        "trtturk" -> "trtturk.com.tr"
+        "trtmuzik" -> "trtmuzik.net.tr"
+        "24tv" -> "tv24.com.tr"
+        "360" -> "tv360.com.tr"
+        "ahaber" -> "ahaber.com.tr"
+        "ntv" -> "ntv.com.tr"
+        "haberturk" -> "haberturk.com"
+        "halktv" -> "halktv.com.tr"
+        "sozcu" -> "szctv.com.tr"
+        "tgrthaber" -> "tgrthaber.com"
+        "bloomberght" -> "bloomberght.com"
+        else -> null
+    }
     val mark = when (channel.id) {
         "trt1" -> "T1"
         "trthaber" -> "TH"
@@ -617,12 +636,21 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
         Modifier.size(size).background(Color(0xFF202B3C), RoundedCornerShape(12.dp)).padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            mark,
-            color = Color.White,
-            fontSize = if (size < 40.dp) 9.sp else 12.sp,
-            maxLines = 1
-        )
+        if (domain != null) {
+            SubcomposeAsyncImage(
+                model = "https://www.google.com/s2/favicons?domain=$domain&sz=128",
+                contentDescription = channel.name,
+                modifier = Modifier.fillMaxSize(),
+                loading = {
+                    Text(mark, color = Color.White, fontSize = if (size < 40.dp) 9.sp else 12.sp, maxLines = 1)
+                },
+                error = {
+                    Text(mark, color = Color.White, fontSize = if (size < 40.dp) 9.sp else 12.sp, maxLines = 1)
+                }
+            )
+        } else {
+            Text(mark, color = Color.White, fontSize = if (size < 40.dp) 9.sp else 12.sp, maxLines = 1)
+        }
     }
 }
 
