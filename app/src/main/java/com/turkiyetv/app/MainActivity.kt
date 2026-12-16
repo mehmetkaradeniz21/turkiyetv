@@ -224,7 +224,13 @@ fun TurkiyeTvApp() {
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
     var isPlayerFullscreen by remember { mutableStateOf(true) }
-    var favorites by remember { mutableStateOf(setOf<String>()) }
+    val favoritesPrefs = remember { context.getSharedPreferences("turkiye_tv_favorites", Context.MODE_PRIVATE) }
+    var favorites by remember {
+        mutableStateOf(favoritesPrefs.getStringSet("channel_ids", emptySet())?.toSet() ?: emptySet())
+    }
+    LaunchedEffect(favorites) {
+        favoritesPrefs.edit().putStringSet("channel_ids", favorites.toSet()).apply()
+    }
     var permissionVersion by remember { mutableIntStateOf(0) }
     var location by remember { mutableStateOf<Location?>(null) }
     var cityName by remember { mutableStateOf("Konum bekleniyor") }
@@ -335,7 +341,10 @@ fun TurkiyeTvApp() {
         (selectedCategory == "Tümü" || it.category == selectedCategory) &&
             it.name.contains(search, ignoreCase = true)
     }
-    val visibleChannels = (starterChannels + otherChannels).distinctBy { it.id }.filter(channelFilter)
+    val allChannels = (starterChannels + otherChannels).distinctBy { it.id }
+    val visibleChannels = allChannels.filter(channelFilter).let { filtered ->
+        if (activeTab == "favorites") filtered.filter { it.id in favorites } else filtered
+    }
 
     LaunchedEffect(selectedChannel, isPlayerFullscreen) {
         val window = activity?.window ?: return@LaunchedEffect
@@ -390,6 +399,7 @@ fun TurkiyeTvApp() {
                             ) {
                                 items(listOf(
                                     "channels" to "Kanallar",
+                                    "favorites" to "Favoriler",
                                     "info" to "Güncel Bilgiler",
                                     "news" to "Son Dakika",
                                     "videos" to "Haber Videoları",
@@ -524,8 +534,8 @@ fun TurkiyeTvApp() {
                         }
                     )
                 } else {
-                    if (activeTab == "channels") Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tüm Kanallar", color = AppText, fontSize = 19.sp)
+                    if (activeTab == "channels" || activeTab == "favorites") Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (activeTab == "favorites") "Favori Kanallar" else "Tüm Kanallar", color = AppText, fontSize = 19.sp)
                         Spacer(Modifier.weight(1f))
                         Text("${visibleChannels.size} kanal", color = AppMuted2, fontSize = 12.sp)
                     }
@@ -551,7 +561,14 @@ fun TurkiyeTvApp() {
                                 onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                             )
                         }
-                        if (activeTab == "channels") items(visibleChannels) { channel ->
+                        if (activeTab == "channels" || activeTab == "favorites") {
+                            if (activeTab == "favorites" && visibleChannels.isEmpty()) {
+                                item {
+                                    Text("Henüz favori kanal eklemediniz. Kanallar sekmesindeki kalp simgesine dokunarak favori ekleyebilirsiniz.",
+                                        color = AppMuted, modifier = Modifier.padding(16.dp), fontSize = 13.sp)
+                                }
+                            }
+                            items(visibleChannels) { channel ->
                             ChannelCard(
                                 channel = channel,
                                 favorite = channel.id in favorites,
@@ -560,6 +577,7 @@ fun TurkiyeTvApp() {
                                     favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id
                                 }
                             )
+                            }
                         }
 
                     }
