@@ -12,6 +12,27 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Download bundled channel logos
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          base="https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/turkey"
+          curl --fail --location "$base/trt-1-tr.png" -o app/src/main/res/drawable-nodpi/channel_trt1.png
+          curl --fail --location "$base/trt-haber-tr.png" -o app/src/main/res/drawable-nodpi/channel_trthaber.png
+          curl --fail --location "$base/trt-spor-tr.png" -o app/src/main/res/drawable-nodpi/channel_trtspor.png
+          curl --fail --location "$base/trt-belgesel-tr.png" -o app/src/main/res/drawable-nodpi/channel_trtbelgesel.png
+          curl --fail --location "$base/trt-2-tr.png" -o app/src/main/res/drawable-nodpi/channel_trt2.png
+          curl --fail --location "$base/trt-cocuk-tr.png" -o app/src/main/res/drawable-nodpi/channel_trtcocuk.png
+          curl --fail --location "$base/trt-turk-tr.png" -o app/src/main/res/drawable-nodpi/channel_trtturk.png
+          curl --fail --location "$base/trt-muzik-tr.png" -o app/src/main/res/drawable-nodpi/channel_trtmuzik.png
+          curl --fail --location "$base/24-tr.png" -o app/src/main/res/drawable-nodpi/channel_24tv.png
+          curl --fail --location "$base/360-tr.png" -o app/src/main/res/drawable-nodpi/channel_360.png
+          curl --fail --location "$base/a-haber-tr.png" -o app/src/main/res/drawable-nodpi/channel_ahaber.png
+          curl --fail --location "$base/ntv-tr.png" -o app/src/main/res/drawable-nodpi/channel_ntv.png
+          curl --fail --location "$base/haberturk-tr.png" -o app/src/main/res/drawable-nodpi/channel_haberturk.png
+          curl --fail --location "$base/halk-tv-tr.png" -o app/src/main/res/drawable-nodpi/channel_halktv.png
+          curl --fail --location "$base/tgrt-haber-tr.png" -o app/src/main/res/drawable-nodpi/channel_tgrthaber.png
+          curl --fail --location "$base/bloomberg-ht-tr.png" -o app/src/main/res/drawable-nodpi/channel_bloomberght.png
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
