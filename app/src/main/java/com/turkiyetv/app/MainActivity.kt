@@ -52,6 +52,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -957,7 +958,9 @@ private fun StreamPlayer(url: String, modifier: Modifier = Modifier) {
         AndroidView(
             factory = { ctx -> PlayerView(ctx).apply {
                 this.player = player
-                useController = true
+                // Yayın görüntüsünü ekranı dolduracak şekilde ölçekle; kenarlardaki siyah boşlukları kaldır.
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                useController = false
                 keepScreenOn = true
             } },
             update = { it.player = player },
