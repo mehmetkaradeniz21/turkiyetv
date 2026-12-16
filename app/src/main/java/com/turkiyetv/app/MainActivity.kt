@@ -611,6 +611,7 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
         "ntv" -> R.drawable.channel_ntv
         "haberturk" -> R.drawable.channel_haberturk
         "halktv" -> R.drawable.channel_halktv
+        "sozcu" -> R.drawable.channel_sozcu
         "tgrthaber" -> R.drawable.channel_tgrthaber
         "bloomberght" -> R.drawable.channel_bloomberght
         else -> 0
