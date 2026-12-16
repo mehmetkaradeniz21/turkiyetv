@@ -12,8 +12,8 @@ android {
         applicationId = "com.turkiyetv.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
     }
 
     // GitHub Actions can sign every debug APK with the same private keystore.
