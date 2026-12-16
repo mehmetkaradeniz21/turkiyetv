@@ -21,6 +21,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -42,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -593,26 +595,25 @@ fun TurkiyeTvApp() {
 
 @Composable
 private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
-    // Kanal sitelerinin favicon görsellerini göster; yüklenemezse görünür metin rozeti kullan.
-    val domain = when (channel.id) {
-        "trt1" -> "trt1.com.tr"
-        "trthaber" -> "trthaber.com"
-        "trtspor" -> "trtspor.com.tr"
-        "trtbelgesel" -> "trtbelgesel.com.tr"
-        "trt2" -> "trt2.com.tr"
-        "trtcocuk" -> "trtcocuk.net.tr"
-        "trtturk" -> "trtturk.com.tr"
-        "trtmuzik" -> "trtmuzik.net.tr"
-        "24tv" -> "tv24.com.tr"
-        "360" -> "tv360.com.tr"
-        "ahaber" -> "ahaber.com.tr"
-        "ntv" -> "ntv.com.tr"
-        "haberturk" -> "haberturk.com"
-        "halktv" -> "halktv.com.tr"
-        "sozcu" -> "szctv.com.tr"
-        "tgrthaber" -> "tgrthaber.com"
-        "bloomberght" -> "bloomberght.com"
-        else -> null
+    // Bilinen kanal logoları APK içine derleme sırasında eklenir; böylece çevrimdışı da görünür.
+    val logoRes = when (channel.id) {
+        "trt1" -> R.drawable.channel_trt1
+        "trthaber" -> R.drawable.channel_trthaber
+        "trtspor" -> R.drawable.channel_trtspor
+        "trtbelgesel" -> R.drawable.channel_trtbelgesel
+        "trt2" -> R.drawable.channel_trt2
+        "trtcocuk" -> R.drawable.channel_trtcocuk
+        "trtturk" -> R.drawable.channel_trtturk
+        "trtmuzik" -> R.drawable.channel_trtmuzik
+        "24tv" -> R.drawable.channel_24tv
+        "360" -> R.drawable.channel_360
+        "ahaber" -> R.drawable.channel_ahaber
+        "ntv" -> R.drawable.channel_ntv
+        "haberturk" -> R.drawable.channel_haberturk
+        "halktv" -> R.drawable.channel_halktv
+        "tgrthaber" -> R.drawable.channel_tgrthaber
+        "bloomberght" -> R.drawable.channel_bloomberght
+        else -> 0
     }
     val mark = when (channel.id) {
         "trt1" -> "T1"
@@ -629,7 +630,7 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
         "ntv" -> "NTV"
         "haberturk" -> "HT"
         "halktv" -> "H"
-        "sozcu" -> "S"
+        "sozcu" -> "SZC"
         "tgrthaber" -> "TG"
         "bloomberght" -> "BHT"
         else -> channel.name.take(2).uppercase(Locale("tr", "TR"))
@@ -638,25 +639,23 @@ private fun ChannelLogo(channel: Channel, size: androidx.compose.ui.unit.Dp) {
         Modifier.size(size).background(Color(0xFF202B3C), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
-        if (domain != null) {
-            SubcomposeAsyncImage(
-                model = "https://www.google.com/s2/favicons?domain=$domain&sz=128",
+        if (logoRes != 0) {
+            Image(
+                painter = painterResource(id = logoRes),
                 contentDescription = channel.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds,
-                loading = {
-                    Text(mark, color = Color.White, fontSize = if (size < 40.dp) 9.sp else 12.sp, maxLines = 1)
-                },
-                error = {
-                    Text(mark, color = Color.White, fontSize = if (size < 40.dp) 9.sp else 12.sp, maxLines = 1)
-                }
+                modifier = Modifier.fillMaxSize().padding(4.dp),
+                contentScale = ContentScale.Fit
             )
         } else {
-            Text(mark, color = Color.White, fontSize = if (size < 40.dp) 9.sp else 12.sp, maxLines = 1)
+            Text(
+                mark,
+                color = Color.White,
+                fontSize = if (size < 40.dp) 9.sp else 12.sp,
+                maxLines = 1
+            )
         }
     }
 }
-
 @Composable
 private fun PlayerScreen(channel: Channel, channels: List<Channel>, onSelectChannel: (Channel) -> Unit) {
     var stripVisible by remember { mutableStateOf(true) }
