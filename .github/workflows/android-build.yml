@@ -30,6 +30,7 @@ jobs:
           curl --fail --location "$base/ntv-tr.png" -o app/src/main/res/drawable-nodpi/channel_ntv.png
           curl --fail --location "$base/haberturk-tr.png" -o app/src/main/res/drawable-nodpi/channel_haberturk.png
           curl --fail --location "$base/halk-tv-tr.png" -o app/src/main/res/drawable-nodpi/channel_halktv.png
+          curl --fail --location "https://www.google.com/s2/favicons?domain=szctv.com.tr&sz=128" -o app/src/main/res/drawable-nodpi/channel_sozcu.png
           curl --fail --location "$base/tgrt-haber-tr.png" -o app/src/main/res/drawable-nodpi/channel_tgrthaber.png
           curl --fail --location "$base/bloomberg-ht-tr.png" -o app/src/main/res/drawable-nodpi/channel_bloomberght.png
 
